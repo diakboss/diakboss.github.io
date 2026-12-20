@@ -113,8 +113,8 @@ function randomNetPoint() { const k = pick(Object.keys(LV)), [ax, v, mx] = LV[k]
 
 /* ---------------- moteur ---------------- */
 const cv = $('game');
-const renderer = new T.WebGLRenderer({ canvas: cv, antialias: !small, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(small ? 1.5 : 1.75, devicePixelRatio || 1));
+const renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
 renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new T.Scene();
@@ -134,7 +134,9 @@ function makeComposer() { // halo lumineux de nuit (qualité haute)
     composer.addPass(new T.ShaderPass(T.GammaCorrectionShader));
   } catch (e) { composer = null; console.warn('bloom off', e); }
 }
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); } }
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+  // en portrait (téléphone, tablette), on garde le même champ horizontal qu'à l'écran large pour voir autant de la ville
+  const a = w / h; camera.fov = a >= 1.45 ? 40 : Math.min(66, 2 * Math.atan(Math.tan(20 * Math.PI / 180) * 1.45 / a) * 180 / Math.PI); camera.updateProjectionMatrix(); if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); } }
 addEventListener('resize', resize); resize();
 
 /* ---------------- textures dessinées ---------------- */
@@ -2864,18 +2866,18 @@ $('rdCh').onchange = e => loadChapter(+e.target.value, 0);
 $('rdClose').onclick = () => $('reader').classList.add('hide');
 
 /* ---------------- qualité ---------------- */
-let QUAL = lsGet('qd-qual') || 'auto', qualApplied = null, fpsAcc = { n: 0, t: 0, done: false };
+let QUAL = lsGet('qd-qual2') || 'auto', qualApplied = null, fpsAcc = { n: 0, t: 0, done: false };
 function applyQual(q) {
   if (q === qualApplied) return; qualApplied = q; const light = q === 'light';
-  renderer.setPixelRatio(light ? 1 : Math.min(small ? 1.5 : 1.75, devicePixelRatio || 1)); resize();
+  renderer.setPixelRatio(Math.min(light ? 1.5 : 2, devicePixelRatio || 1)); resize();
   sunL.shadow.mapSize.set(light ? 1024 : 2048, light ? 1024 : 2048); if (sunL.shadow.map) { sunL.shadow.map.dispose(); sunL.shadow.map = null; }
   if (grassIM) grassIM.visible = !light; renderer.shadowMap.type = light ? T.PCFShadowMap : T.PCFSoftShadowMap;
   setQualBtn();
 }
 function setQualBtn() { const b = $('bQual'); if (b) { b.title = tr('Qualité') + ' : ' + tr(qualApplied === 'light' ? 'Légère' : 'Haute'); b.setAttribute('aria-pressed', String(qualApplied === 'light')); } }
-$('bQual').onclick = () => { QUAL = qualApplied === 'light' ? 'high' : 'light'; lsSet('qd-qual', QUAL); applyQual(QUAL); };
-function autoQual(dt) { if (QUAL !== 'auto' || fpsAcc.done || !started) return; fpsAcc.n++; fpsAcc.t += dt; if (fpsAcc.t > 5) { fpsAcc.done = true; if (fpsAcc.n / fpsAcc.t < 28) applyQual('light'); } }
-if (QUAL !== 'auto') applyQual(QUAL); else applyQual(small ? 'light' : 'high');
+$('bQual').onclick = () => { QUAL = qualApplied === 'light' ? 'high' : 'light'; lsSet('qd-qual2', QUAL); applyQual(QUAL); };
+function autoQual(dt) { if (QUAL !== 'auto' || fpsAcc.done || !started) return; fpsAcc.n++; fpsAcc.t += dt; if (fpsAcc.t > 5) { fpsAcc.done = true; if (fpsAcc.n / fpsAcc.t < 22) applyQual('light'); } }
+if (QUAL !== 'auto') applyQual(QUAL); else applyQual('high');
 
 /* ---------------- déplacement libre ---------------- */
 const SOLID = [...LOTS, ...HOUSES].map(b => [b.x - .3, b.y - .3, b.x + b.w + .3, b.y + b.d + .3]);
@@ -3322,7 +3324,7 @@ function frame(nowT) {
   // pluie
   if (RAIN) { const a = rainArr; for (let i = 0; i < rainN; i++) { const o = i * 6; a[o + 1] -= dt * 26; a[o + 4] -= dt * 26; if (a[o + 1] < 0) { const x = rr(-40, 40), z = rr(-40, 40), y = 36 + rr(0, 8); a.set([x, y, z, x + .08, y + .7, z + .04], o); } } rainGeo.attributes.position.needsUpdate = true; rain.position.set(camT.x, 0, camT.z); }
   if (CINE && (t % 1) < dt) { const near = started && !document.hidden && camera.position.distanceTo(CINE.pos) < 75; if (near && !CINE.playing) { CINE.playing = true; CINE.vid.play().then(() => { CINE.mat.map = CINE.vt; CINE.mat.needsUpdate = true; }).catch(() => { CINE.playing = false; }); } else if (!near && CINE.playing) { CINE.playing = false; CINE.vid.pause(); } }
-  const bloom = qualApplied === 'high' && !small && LIT > .25;
+  const bloom = qualApplied === 'high' && LIT > .25;
   if (bloom) makeComposer();
   if (bloom && composer) { skyU.uLin.value = 1; bloomPass.strength = .35 + .55 * LIT; bloomPass.threshold = .7; composer.render(); }
   else { skyU.uLin.value = 0; renderer.render(scene, camera); }
