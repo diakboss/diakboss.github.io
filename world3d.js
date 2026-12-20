@@ -264,6 +264,28 @@ function hipRoof(w, d, h) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); return g;
 }
 const stdMat = (o = {}) => new T.MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: 0, ...o });
+/* saisons : teinte du feuillage et neige, partagées par les matériaux */
+const SU = { uSnow: { value: 0 }, uSTint: { value: new T.Vector3(1, 1, 1) }, uSTintAmt: { value: 0 } };
+const SNIP = {
+  leaf: `float gr = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 5.0, 0.0, 1.0);
+    diffuseColor.rgb = mix(diffuseColor.rgb, min(diffuseColor.rgb * uSTint, vec3(1.0)), gr * uSTintAmt);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.92, .95, 1.0), uSnow * .85 * smoothstep(.35, .85, vSN.y));`,
+  ground: `float gr = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 5.0, 0.0, 1.0);
+    diffuseColor.rgb = mix(diffuseColor.rgb, min(diffuseColor.rgb * uSTint, vec3(1.0)), gr * uSTintAmt * .8);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .95, 1.0), uSnow * mix(.35, .92, gr));`,
+  roof: `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.95, .97, 1.0), uSnow * .9 * smoothstep(.5, .8, vSN.y) * step(1.2, vSWy));`,
+};
+function seasonize(m, kind) {
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    if (prev) prev.call(m, sh, r);
+    Object.assign(sh.uniforms, SU);
+    sh.vertexShader = 'varying vec3 vSN; varying float vSWy;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  vSN = normalize(mat3(modelMatrix) * objectNormal);').replace('#include <project_vertex>', '#include <project_vertex>\n  vSWy = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = 'uniform float uSnow, uSTintAmt; uniform vec3 uSTint; varying vec3 vSN; varying float vSWy;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n    ' + SNIP[kind]);
+  };
+  m.customProgramCacheKey = () => 'season-' + kind + (prev ? prev.toString().length : 0);
+  return m;
+}
 function swayMat(minH, amp, extra = {}) {
   const m = stdMat({ roughness: .8, ...extra });
   m.onBeforeCompile = sh => {
@@ -278,7 +300,7 @@ function swayMat(minH, amp, extra = {}) {
       transformed.x += sin(uTime * 1.4 + ip.x * .23 + ip.z * .17) * hh * ${amp.toFixed(3)};
       transformed.z += cos(uTime * 1.1 + ip.z * .29) * hh * ${(amp * .8).toFixed(3)};`);
   };
-  return m;
+  return seasonize(m, 'leaf');
 }
 function mesh(geo, mat, shadow = true) { const m = new T.Mesh(geo, mat); m.castShadow = shadow; m.receiveShadow = true; return m; }
 
@@ -316,9 +338,9 @@ for (let i = 0; i < 16; i++) {
 
 /* ---------------- sol, routes, montagnes ---------------- */
 {
-  const outer = mesh(new T.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: grassTex, roughness: 1, color: C('#d9e8c8') }), false);
+  const outer = mesh(new T.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), seasonize(new T.MeshStandardMaterial({ map: grassTex, roughness: 1, color: C('#d9e8c8') }), 'ground'), false);
   outer.position.y = -.04; scene.add(outer);
-  const town = mesh(new T.PlaneGeometry(N * S, N * S).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: townTex, roughness: .95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), false);
+  const town = mesh(new T.PlaneGeometry(N * S, N * S).rotateX(-Math.PI / 2), seasonize(new T.MeshStandardMaterial({ map: townTex, roughness: .95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'ground'), false);
   scene.add(town);
   const rm = new T.MeshStandardMaterial({ map: roadTex, roughness: .9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const r1 = mesh(new T.PlaneGeometry(4, 700).rotateX(-Math.PI / 2), rm, false); r1.position.set(0, -.02, 0); scene.add(r1);
@@ -510,6 +532,7 @@ float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
   else if (sl < .97) { k *= .82 + .18 * smoothstep(.0, .2, fract(vWP.y * 2.6)); k *= .94 + .06 * step(.5, fract((vWP.x + vWP.z) * 1.7 + floor(vWP.y * 2.6) * .5)); }
   diffuseColor.rgb *= k;`);
 };
+seasonize(plasterMat, 'roof');
 // zellige : étoiles à 8 branches
 function zelligeTex(pal, rep) {
   return canvasTex(256, 256, (g, w) => {
@@ -1055,7 +1078,187 @@ const MC = new Map();
 function M(hex, o) { const k = hex + (o ? JSON.stringify(o) : ''); if (!MC.has(k)) MC.set(k, new T.MeshStandardMaterial({ color: C(hex), roughness: .62, ...o })); return MC.get(k); }
 const hitMat = new T.MeshBasicMaterial({ visible: false });
 const VEIL = ['#20242c', '#6b2e4a', '#2a5a8a', '#c9a04a', '#9b2f2a', '#efe9df', '#3a7a6a', '#c0367a'];
+/* ---------------- personnages animés Quaternius (CC0) ---------------- */
+// Universal Base Characters + Universal Animation Library : chargés en arrière-plan, puis
+// ils remplacent les personnages dessinés en code. Les vêtements sont peints par un shader
+// à partir de la pose de repos (positions du maillage avant animation).
+const Q = { ready: false, base: {}, skins: {}, hair: {}, clips: {}, all: [] };
+const ALLSIMS = [];
+const QSKIN = [[0, 1.06], [0, .94], [0, .78], [1, 1.12], [1, 1.0], [1, .74]]; // [texture foncée ?, teinte]
+const QHEAD = [new T.Vector3(0, 1.70, .02), new T.Vector3(0, 1.655, .02)];
+const QDIM = [{ elbow: .463, wrist: .706, neck: 1.47, waist: 1.0, sh: .19 }, { elbow: .392, wrist: .641, neck: 1.44, waist: .98, sh: .17 }];
+const QHAIR = { // style 0..9 -> maillage + accessoire dessiné en code
+  0: ['Hair_SimpleParted', 'Hair_BuzzedFemale'], 1: ['Hair_Buzzed', 'Hair_Buzzed', 'afro'], 2: ['Hair_Long', 'Hair_Long'], 3: ['Hair_Buns', 'Hair_Buns'], 4: ['Hair_Buzzed', 'Hair_BuzzedFemale'],
+  5: ['Hair_Buzzed', 'Hair_BuzzedFemale', 'cap'], 6: ['Hair_Long', 'Hair_Long'], 7: ['Hair_Long', 'Hair_Long'], 8: [null, null, 'veil'], 9: ['Hair_Buzzed', 'Hair_BuzzedFemale', 'flat'],
+};
+const ACT_CLIP = { idle: 'Idle_Loop', chat: 'Idle_Talking_Loop', talk: 'Idle_Talking_Loop', sell: 'Idle_Talking_Loop', hold: 'Idle_Loop', dance: 'Dance_Loop', sit: 'Sitting_Talking_Loop', read: 'Sitting_Idle_Loop',
+  wave: 'Interact', ball: 'Spell_Simple_Shoot', shoot: 'Spell_Simple_Shoot', gym: 'Push_Loop', paint: 'Interact', play: 'Driving_Loop', cook: 'PickUp_Table', in: 'Idle_Loop' };
+function clothMat(src) {
+  const m = src.clone(); m.skinning = true;
+  m.userData.u = { uTop: { value: new T.Color() }, uBot: { value: new T.Color() }, uShoe: { value: new T.Color() }, uO: { value: 0 }, uEl: { value: .46 }, uWr: { value: .7 }, uNeck: { value: 1.47 }, uWaist: { value: 1 }, uSh: { value: .19 } };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, m.userData.u);
+    sh.vertexShader = 'varying vec3 vBP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBP = position;');
+    sh.fragmentShader = `varying vec3 vBP; uniform vec3 uTop, uBot, uShoe; uniform float uO, uEl, uWr, uNeck, uWaist, uSh;
+float qh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  {
+    vec3 p = vBP; float ax = abs(p.x);
+    float arm = step(uSh, ax) * step(1.2, p.y);
+    float shoe = step(p.y, .115);
+    float legs = step(p.y, uWaist) * (1. - shoe);
+    float torso = step(uWaist, p.y) * step(p.y, uNeck - .02 + .03 * step(ax, .05) * step(p.z, 0.)) * (1. - arm);
+    float up = arm * step(ax, uEl), fore = arm * step(uEl, ax) * step(ax, uWr - .015);
+    float shortSl = arm * step(ax, uSh + (uEl - uSh) * .5);
+    vec3 top = uTop, bot = uBot; float cTop = 0., cBot = 0., cShoe = shoe;
+    int o = int(uO + .5);
+    if (o == 0) { cTop = max(torso, shortSl); cBot = legs; }
+    else if (o == 1) { cTop = max(max(torso, up), fore * step(ax, uEl + (uWr - uEl) * .55)); cTop = max(cTop, legs * step(.16, p.y)); cBot = legs * (1. - step(.16, p.y)); bot = uTop * .8; }
+    else if (o == 2) { cTop = max(torso, max(up, fore)); cBot = legs; top = mix(vec3(.93, .92, .89), uTop, .25); if (torso > .5 && ax > .035) top = uBot * .75; }
+    else if (o == 3) { cTop = max(torso, shortSl); cTop = max(cTop, legs * step(.47, p.y)); }
+    else if (o == 4) { cTop = max(torso, max(up, fore)); cBot = legs; }
+    else if (o == 5) { cTop = torso * step(ax, .16); cBot = legs * step(.6, p.y); }
+    else { cTop = max(torso, max(up, fore)); cBot = legs; top = vec3(.25, .36, .52); if (fore > .5) top = vec3(.05, .055, .065); if (torso > .5 && ax < .05 && p.z > 0.) top = uTop; }
+    float n = .9 + .1 * qh(floor(p.xy * 180.));
+    float belt = cBot * step(uWaist - .035, p.y) * step(o == 1 ? 9. : 0., 1.);
+    vec3 cloth = (cTop > .5 ? top : cBot > .5 ? bot : uShoe) * n;
+    if (belt > .5) cloth = vec3(.08);
+    if (cShoe > .5 && p.y < .025) cloth = vec3(.92);
+    float c = max(max(cTop, cBot), cShoe);
+    diffuseColor.rgb = mix(diffuseColor.rgb, cloth, c);
+  }`);
+  };
+  m.customProgramCacheKey = () => 'qcloth';
+  return m;
+}
+const qTmp = { v: new T.Vector3(), w: new T.Vector3(), q: new T.Quaternion(), q2: new T.Quaternion(), d: new T.Vector3() };
+function aimBone(bone, child, dir) { // tourne l'os pour que bone→child pointe dans la direction monde « dir »
+  bone.updateMatrixWorld(true);
+  const a = bone.getWorldPosition(qTmp.v), b = child.getWorldPosition(qTmp.w), cur = qTmp.d.subVectors(b, a).normalize();
+  const delta = qTmp.q.setFromUnitVectors(cur, dir.clone().normalize());
+  const wq = bone.getWorldQuaternion(qTmp.q2).premultiply(delta);
+  const pq = bone.parent.getWorldQuaternion(new T.Quaternion()).invert();
+  bone.quaternion.copy(pq.multiply(wq));
+  bone.updateMatrixWorld(true);
+}
+function headAttach(av, obj) { // objet dessiné dans le repère de repos du maillage -> enfant de l'os de la tête
+  const hb = av.bones.Head; if (!hb) return;
+  obj.applyMatrix4(av.restHeadInv); hb.add(obj);
+}
+function makeQAvatar(look, scale = 1) {
+  const fem = look.g === 1 ? 1 : 0, src = Q.base[fem];
+  const g = new T.Group(); g.scale.setScalar(scale);
+  const inner = T.SkeletonUtils.clone(src.scene); g.add(inner);
+  const bones = {}; let body = null;
+  inner.traverse(o => { if (o.isBone) bones[o.name] = o; if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (/Superhero/.test(o.material.name)) { body = o; o.material = clothMat(o.material); } else o.material = o.material.clone(); } });
+  inner.updateMatrixWorld(true);
+  const restHeadInv = new T.Matrix4().copy(bones.Head.matrixWorld).invert().multiply(inner.matrixWorld);
+  const mixer = new T.AnimationMixer(inner), acts = {};
+  for (const [n, c] of Object.entries(Q.clips)) { const a = mixer.clipAction(c); acts[n] = a; }
+  const P = {}, hit = new T.Mesh(G.hit, hitMat); g.add(hit); P.hit = hit;
+  const av = { q: true, g, inner, bones, body, mixer, acts, cur: null, fem, P, restHeadInv, acc: [], extra: {}, lastT: 0 };
+  // accessoires fixés à la tête
+  const H0 = QHEAD[fem];
+  P.phones = new T.Mesh(G.phones, M('#ff4fd8')); P.phones.position.set(H0.x, H0.y + .03, H0.z - .01); P.phones.scale.setScalar(.72); P.phones.visible = false; headAttach(av, P.phones);
+  P.umb = new T.Group(); P.umb.position.set(.2, .98, .34); g.add(P.umb); P.umb.add(new T.Mesh(G.stick, M('#333'))); P.umbTop = new T.Mesh(G.umb, M('#e5484d')); P.umbTop.position.y = 1; P.umb.add(P.umbTop); P.umb.visible = false;
+  av.setLook = L => qDress(av, L);
+  av.setLook(look);
+  qPlay(av, 'Idle_Loop', 0); mixer.update(.01);
+  return av;
+}
+function qClear(av) { for (const o of av.acc) { o.parent && o.parent.remove(o); } av.acc = []; }
+function qDress(av, L) {
+  const fem = L.g === 1 ? 1 : 0;
+  if (fem !== av.fem) { // changer de corps (homme / femme) : on reconstruit dans le même groupe
+    const n = makeQAvatar(L, 1), hit = av.P.hit;
+    av.g.remove(av.inner, av.P.umb); av.g.add(n.inner, n.P.umb);
+    Object.assign(av, { inner: n.inner, bones: n.bones, body: n.body, mixer: n.mixer, acts: n.acts, cur: null, fem: n.fem, restHeadInv: n.restHeadInv, acc: n.acc });
+    av.P = { ...n.P, hit }; n.g.remove(n.P.hit); return qDress(av, L);
+  }
+  av.look = L; qClear(av);
+  const [dark, tint] = QSKIN[L.s] || QSKIN[3];
+  const sk = Q.skins[(av.fem ? 'female_' : 'male_') + (dark ? 'dark' : 'light')];
+  const bm = av.body.material; bm.map = sk; bm.color.setRGB(tint, tint * (dark ? .97 : .96), tint * (dark ? .95 : .92)); bm.needsUpdate = true;
+  const u = bm.userData.u, D = QDIM[av.fem];
+  u.uTop.value.set(C(TOPS[L.t] || TOPS[0])); u.uBot.value.set(C(L.o === 6 ? '#1b1d22' : (BOTS[L.b] || BOTS[0])));
+  u.uShoe.value.set(C(L.o === 6 ? '#c62828' : L.o === 1 ? '#8a5a2b' : ['#f4f4f4', '#20242c', '#f4f4f4', '#c9b08a', '#e5484d'][(L.s + L.t) % 5]));
+  u.uO.value = L.o || 0; u.uEl.value = D.elbow; u.uWr.value = D.wrist; u.uNeck.value = D.neck; u.uWaist.value = D.waist; u.uSh.value = D.sh;
+  // sourcils à la couleur des cheveux
+  av.inner.traverse(o => { if (o.isMesh && o !== av.body && /Hair/.test(o.material.name)) o.material.color.set(C(HAIRC[L.hc] || HAIRC[0])).multiplyScalar(2.2); });
+  const H0 = QHEAD[av.fem], spec = QHAIR[L.h] || QHAIR[0], hc = C(HAIRC[L.hc] || HAIRC[0]);
+  const hn = spec[av.fem];
+  if (hn && Q.hair[hn]) { const h = Q.hair[hn].clone(true); h.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.copy(hc).multiplyScalar(2.4); o.castShadow = true; } }); if (av.fem) h.position.set(0, -.045, .006); headAttach(av, h); av.acc.push(h); }
+  const X = av.extra || {};
+  if ((X.beard || L.beard) && Q.hair.Hair_Beard) { const b = Q.hair.Hair_Beard.clone(true); b.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.copy(hc).multiplyScalar(2.4); } }); headAttach(av, b); av.acc.push(b); }
+  const acc = spec[2], hm = M(HAIRC[L.hc] || HAIRC[0], { roughness: .9 });
+  const put = (geo, mat, pos, sc, rot) => { const m = new T.Mesh(geo, mat); m.position.set(H0.x + pos[0], H0.y + pos[1], H0.z + pos[2]); if (sc) m.scale.set(...sc); if (rot) m.rotation.set(...rot); m.castShadow = true; headAttach(av, m); av.acc.push(m); return m; };
+  if (acc === 'afro') put(new T.IcosahedronGeometry(.15, 2), hm, [0, .1, -.03], [1.05, .92, 1.05]);
+  if (acc === 'cap') { const cm = M(TOPS[(L.t + 3) % TOPS.length], { roughness: .7 }); put(new T.SphereGeometry(.118, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), cm, [0, .07, -.01], [1.05, .8, 1.1]); put(new T.CylinderGeometry(.1, .1, .012, 18, 1, false, -Math.PI / 2, Math.PI), cm, [0, .085, .075], [1, 1, 1.3], [.15, 0, 0]); }
+  if (acc === 'flat') { const fm = M('#6f6243', { roughness: .95 }); put(new T.SphereGeometry(.12, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), fm, [0, .08, -.008], [1.1, .6, 1.18], [-.14, 0, 0]); put(new T.CylinderGeometry(.1, .1, .014, 18, 1, false, -Math.PI / 2, Math.PI), M('#5b4f36', { roughness: .95 }), [0, .09, .08], [1.15, 1, 1.05], [.22, 0, 0]); }
+  if (acc === 'veil') { const vm = M(TOPS[L.t] || TOPS[0], { roughness: .85, side: T.DoubleSide }); put(new T.SphereGeometry(.135, 20, 14, 0, Math.PI * 2, 0, Math.PI * .72), vm, [0, .02, -.02], [1, 1.12, 1.05]); put(new T.CylinderGeometry(.1, .16, .2, 18, 1, true), vm, [0, -.17, -.01]); }
+  if (X.glasses) { const gm = M('#c9a24a', { metalness: .7, roughness: .3 }); for (const s of [-1, 1]) put(new T.TorusGeometry(.024, .004, 6, 16), gm, [s * .032, .0, .085]); put(new T.BoxGeometry(.02, .004, .004), gm, [0, .003, .088]); }
+}
+function qPlay(av, name, fade = .25, ts = 1) {
+  const a = av.acts[name] || av.acts.Idle_Loop; if (!a) return;
+  a.timeScale = ts;
+  if (av.cur === a) return;
+  a.reset().setEffectiveWeight(1).fadeIn(fade).play(); if (av.cur) av.cur.fadeOut(fade); av.cur = a;
+}
+const _dir = (x, y, z) => new T.Vector3(x, y, z);
+function animateQ(av, s, dt, t) {
+  // les personnages lointains sont animés moins souvent
+  const far = camera.position.distanceToSquared(av.g.position) > 3600;
+  av.skip = (av.skip || 0) + 1; if (far && av.skip % 3) { av.acc_dt = (av.acc_dt || 0) + dt; return; }
+  const ddt = dt + (av.acc_dt || 0); av.acc_dt = 0;
+  av.inner.rotation.set(0, 0, 0); av.inner.position.set(0, 0, 0);
+  if (s.moving) { const sp = (s.speed || 1.6) * S / (s.scale || 1); qPlay(av, sp > 6.5 ? 'Sprint_Loop' : sp > 4.6 ? 'Jog_Fwd_Loop' : 'Walk_Loop', .2, Math.min(1.7, sp > 6.5 ? sp / 7 : sp > 4.6 ? sp / 4.2 : sp / 2.4)); }
+  else if (s.act === 'dance' && s.hit && t < s.hit.until) qPlay(av, ['Punch_Jab', 'Crouch_Idle_Loop', 'Jump_Start', 'Punch_Cross'][s.hit.l] || 'Dance_Loop', .08, 1.4);
+  else if (s.act === 'squat') qPlay(av, (t - (s.repT || -9)) < .7 ? 'Crouch_Idle_Loop' : 'Idle_Loop', .18);
+  else if (s.act === 'bench' || s.act === 'pushup') qPlay(av, 'Idle_Loop', .1);
+  else qPlay(av, ACT_CLIP[s.act] || 'Idle_Loop', .3);
+  av.mixer.update(ddt);
+  if (s.act === 'bench' || s.act === 'pushup') {
+    const p = clamp((t - (s.repT || -9)) / .7, 0, 1), dep = p < 1 ? Math.sin(p * Math.PI) : 0, B = av.bones;
+    if (s.act === 'bench') { av.inner.rotation.x = -Math.PI / 2; av.inner.position.y = .72; }
+    else { av.inner.rotation.x = Math.PI / 2 - (.34 - .17 * dep); }
+    av.inner.updateMatrixWorld(true);
+    const up = s.act === 'bench' ? 1 : -1, rotY = av.g.rotation.y, R = (x, y, z) => _dir(x, y, z).applyAxisAngle(_dir(0, 1, 0), rotY);
+    for (const [sd, ua, la, hd] of [[1, 'upperarm_l', 'lowerarm_l', 'hand_l'], [-1, 'upperarm_r', 'lowerarm_r', 'hand_r']]) {
+      if (!B[ua] || !B[la] || !B[hd]) continue;
+      const bend = s.act === 'bench' ? 1 - dep : dep;
+      aimBone(B[ua], B[la], R(sd * (.25 + .7 * bend), up * (.95 - .6 * bend), 0));
+      aimBone(B[la], B[hd], R(sd * .08, up, 0));
+    }
+  }
+}
+// chargement en arrière-plan
+if (T.GLTFLoader && T.SkeletonUtils && !FILM.on) {
+  const L = new T.GLTFLoader(), tl = new T.TextureLoader(), get = u => new Promise((ok, ko) => L.load(u, ok, undefined, ko));
+  const tex = u => new Promise(ok => tl.load(u, x => { x.flipY = false; x.encoding = T.sRGBEncoding; ok(x); }, undefined, () => ok(null)));
+  Promise.all([get('models/male.glb'), get('models/female.glb'), get('models/hair.glb'), get('models/anims.glb'), tex('models/male_light.jpg'), tex('models/male_dark.jpg'), tex('models/female_light.jpg'), tex('models/female_dark.jpg')]).then(([m, f, h, a, ml, md, fl, fd]) => {
+    Q.base = [m, f]; Q.skins = { male_light: ml, male_dark: md, female_light: fl, female_dark: fd };
+    h.scene.children.forEach(n => { Q.hair[n.name] = n; });
+    for (const c of a.animations) { c.tracks = c.tracks.filter(tr => !/(index|middle|pinky|ring|thumb)_0/.test(tr.name) && (/\.quaternion$/.test(tr.name) || /^(root|pelvis)\.position$/.test(tr.name))); Q.clips[c.name] = c; }
+    Q.ready = true; qUpgradeAll();
+  }).catch(e => console.warn('personnages Quaternius indisponibles', e));
+}
+function qSwap(obj) { // remplace l'avatar dessiné en code par le personnage animé
+  const old = obj.av; if (!old || old.q || obj.noQ) return;
+  const n = makeQAvatar(obj.look || randLook(), old.g.scale.x);
+  n.extra = old.extra || {}; if (n.extra.glasses || n.extra.beard) n.setLook(obj.look);
+  const par = old.g.parent; n.g.position.copy(old.g.position); n.g.rotation.copy(old.g.rotation); n.g.visible = old.g.visible; n.g.userData = old.g.userData;
+  n.P.hit.userData = old.P.hit.userData; if (old.P.phones && old.P.phones.visible) { n.P.phones.visible = true; n.P.phones.material = old.P.phones.material; }
+  if (old.P.umbTop && old.P.umb && old.P.umb.visible) { n.P.umb.visible = true; n.P.umbTop.material = old.P.umbTop.material; }
+  if (par) { par.remove(old.g); par.add(n.g); }
+  obj.av = n;
+}
+function qUpgradeAll() {
+  for (const s of ALLSIMS) qSwap(s);
+  if (typeof casAv !== 'undefined' && casAv && !casAv.q) { const n = makeQAvatar(look, 1); n.g.rotation.copy(casAv.g.rotation); casS.remove(casAv.g); casS.add(n.g); casAv = n; casDirty = true; setTimeout(onLook, 50); }
+}
+
 function makeAvatar(look, scale = 1) {
+  if (Q.ready && !makeAvatar.legacy) return makeQAvatar(look, scale);
   const g = new T.Group(), body = new T.Group(); g.add(body); g.scale.setScalar(scale);
   const add = (par, geo, pos, sc, rot) => { const m = new T.Mesh(geo, M('#ffffff')); m.castShadow = true; m.receiveShadow = true; if (pos) m.position.set(...pos); if (sc) m.scale.set(...sc); if (rot) m.rotation.set(...rot); par.add(m); return m; };
   const P = {};
@@ -1185,6 +1388,7 @@ function dress(av, L) {
   vis(['beard'], !!X.beard); P.beard.material = hr;
 }
 function animate(av, s, dt, t) {
+  if (av.q) return animateQ(av, s, dt, t);
   const P = av.P, k = t * 8 + s.seed;
   let bob = 0; const st = { hl: 0, hr: 0, kl: 0, kr: 0, al: .04, ar: .04, alz: -.08, arz: .08, el: -.12, er: -.12, by: 0, brz: 0, bry: 0, hx: 0, hy: 0, lean: 0 };
   if (s.moving) {
@@ -1246,6 +1450,7 @@ let HOUR = 12, NIGHT = 0, LIT = 0, RAIN = false, party = 0;
 class Sim {
   constructor(o) {
     Object.assign(this, { x: 22.3, y: 10.5, look: randLook(), name: pick(NAMES), kind: 'npc', path: [], speed: 1.5 + Math.random() * .7, act: 'idle', timer: Math.random() * 3, phase: 0, moving: false, bubble: null, hidden: 0, seed: Math.random() * 10, chatWith: null, goal: null, rot: Math.random() * 6, umb: Math.random() < .7 ? pick(['#e5484d', '#1c6fd6', '#ffcf3f', '#8a4fff', '#17a2a2', '#20242c']) : null, scale: 1 }, o);
+    ALLSIMS.push(this);
     this.av = makeAvatar(this.look, this.scale); scene.add(this.av.g); this.av.g.userData.sim = this; this.av.P.hit.userData.sim = this;
     if (this.umb) this.av.P.umbTop.material = M(this.umb, { side: T.DoubleSide });
   }
@@ -1405,6 +1610,39 @@ for (let i = 0; i < 14; i++) {
 const fireflyGeo = new T.BufferGeometry(); fireflyGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(90 * 3), 3));
 const fireflies = new T.Points(fireflyGeo, new T.PointsMaterial({ map: glowTex, color: C('#e6ff80'), size: 1.1, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0 }));
 const ffData = Array.from({ length: 90 }, () => ({ x: rr(2, 46), y: rr(2, 46), p: Math.random() * 6 })); scene.add(fireflies);
+
+/* ---------------- 5 saisons ---------------- */
+const SEASONS = {
+  printemps: { fr: 'Printemps', en: 'Spring', ico: '🌸', tint: [1.0, 1.12, .92], amt: .45, snow: 0, p: { col: '#ffb7d5', size: .35, fall: .6, n: 1 } },
+  ete: { fr: 'Été', en: 'Summer', ico: '☀️', tint: [1.12, 1.06, .72], amt: .4, snow: 0, p: null },
+  automne: { fr: 'Automne', en: 'Autumn', ico: '🍂', tint: [2.1, 1.0, .35], amt: .9, snow: 0, p: { col: '#e8742a', size: .4, fall: 1.1, n: 1 } },
+  hiver: { fr: 'Hiver', en: 'Winter', ico: '❄️', tint: [.85, .95, .98], amt: .45, snow: .85, p: { col: '#ffffff', size: .28, fall: 1.4, n: 1 } },
+  pluies: { fr: 'Saison des pluies', en: 'Rainy season', ico: '🌧️', tint: [.72, 1.04, .78], amt: .55, snow: 0, p: null },
+};
+const SEASON_ORDER = ['printemps', 'ete', 'automne', 'hiver', 'pluies'];
+let season = (() => { const m = new Date().getMonth(); return m <= 1 || m === 11 ? 'hiver' : m <= 4 ? 'printemps' : m <= 7 ? 'ete' : 'automne'; })();
+const seasP = (() => { const n = small ? 500 : 1000, g = new T.BufferGeometry(), a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([rr(-45, 45), rr(0, 30), rr(-45, 45)], i * 3); g.setAttribute('position', new T.BufferAttribute(a, 3));
+  const p = new T.Points(g, new T.PointsMaterial({ map: glowTex, color: C('#ffffff'), size: .3, transparent: true, depthWrite: false, opacity: .9 })); p.frustumCulled = false; p.visible = false; scene.add(p); return p; })();
+function applySeason(announce) {
+  const S0 = SEASONS[season]; SU.uSTint.value.set(...S0.tint); SU.uSTintAmt.value = S0.amt; SU.uSnow.value = S0.snow;
+  if (S0.p) { seasP.material.color.set(C(S0.p.col)); seasP.material.size = S0.p.size; }
+  seasP.visible = !!S0.p;
+  if (season === 'pluies' && announce) { weather = 'pluie'; setWeatherBtn(); }
+  if (season !== 'pluies' && announce && weather === 'pluie') { weather = 'clair'; setWeatherBtn(); }
+  const b = $('bSeason'); if (b) { b.textContent = S0.ico; b.title = (LANG === 'en' ? 'Season: ' : 'Saison : ') + S0[LANG === 'en' ? 'en' : 'fr']; }
+  if (announce) toast((LANG === 'en' ? 'Season: ' : 'Saison : ') + S0[LANG === 'en' ? 'en' : 'fr'], 'star');
+}
+function updateSeason(dt, t) {
+  const S0 = SEASONS[season]; if (!S0.p || !seasP.visible) return;
+  const a = seasP.geometry.attributes.position.array, cx = camT.x, cz = camT.z, f = S0.p.fall;
+  for (let i = 0; i < a.length; i += 3) {
+    a[i + 1] -= f * dt * (.7 + (i % 7) * .08); a[i] += Math.sin(t * .9 + i) * dt * (season === 'hiver' ? .3 : .9); a[i + 2] += Math.cos(t * .7 + i * .3) * dt * .5;
+    if (a[i + 1] < 0 || Math.abs(a[i] - cx) > 46 || Math.abs(a[i + 2] - cz) > 46) { a[i] = cx + rr(-45, 45); a[i + 1] = rr(16, 30); a[i + 2] = cz + rr(-45, 45); }
+  }
+  seasP.geometry.attributes.position.needsUpdate = true;
+}
+$('bSeason').onclick = () => { season = SEASON_ORDER[(SEASON_ORDER.indexOf(season) + 1) % SEASON_ORDER.length]; applySeason(true); Music.blip(1); };
+setTimeout(() => applySeason(false), 0);
 /* fumée des cheminées */
 const smokeGeo = new T.BufferGeometry(), smokeN = chimneys.length * 14; smokeGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(smokeN * 3), 3));
 const smoke = new T.Points(smokeGeo, new T.PointsMaterial({ map: glowTex, color: C('#d9dde4'), size: 2.6, transparent: true, depthWrite: false, opacity: .35 })); scene.add(smoke);
@@ -1466,7 +1704,7 @@ function makeMoto(col) {
   const bar = mesh(new T.CylinderGeometry(.02, .02, .7, 6), chrome); bar.rotation.z = Math.PI / 2; bar.position.set(0, 1.08, .52); g.add(bar);
   const hl = new T.Mesh(new T.SphereGeometry(.08, 10, 8), headMat); hl.position.set(0, .95, .72); g.add(hl);
   const tl = new T.Mesh(new T.BoxGeometry(.14, .06, .04), tailMat); tl.position.set(0, .82, -.66); g.add(tl);
-  const rider = makeAvatar({ s: R2(6), h: 5, hc: R2(8), t: R2(10), b: R2(6), o: pick([0, 4]), g: 0 });
+  makeAvatar.legacy = true; const rider = makeAvatar({ s: R2(6), h: 5, hc: R2(8), t: R2(10), b: R2(6), o: pick([0, 4]), g: 0 }); makeAvatar.legacy = false;
   rider.g.position.set(0, .3, -.15); g.add(rider.g);
   const P = rider.P; P.hipL.rotation.x = P.hipR.rotation.x = -1.25; P.kneeL.rotation.x = P.kneeR.rotation.x = 1.4; P.armL.rotation.x = P.armR.rotation.x = -1.1; P.elL.rotation.x = P.elR.rotation.x = -.3; rider.body.rotation.x = .25; P.hit.visible = false;
   return { g, wh, len: 2.1, r: .37, moto: true };
@@ -1530,7 +1768,7 @@ const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZon
 const CITY = TZ.split('/').pop().replace(/_/g, ' ');
 const now = () => FILM.on ? new Date(2026, 11, 20, Math.floor(FILM.hour), Math.round((FILM.hour % 1) * 60)) : fast ? new Date(fastBase + (performance.now() - fastStart) * 240) : new Date();
 const WEATHERS = ['clair', 'nuageux', 'pluie'];
-let weather = (() => { const d = new Date(), r = mulberry(d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate())(); return r < .68 ? 'clair' : r < .88 ? 'nuageux' : 'pluie'; })();
+let weather = 'clair'; // le monde démarre toujours sans pluie
 const SKYP = {
   night: { top: '#050b22', hor: '#1a2a4f', bot: '#0b1428' }, day: { top: '#2a76de', hor: '#c4e4ff', bot: '#8aa7c4' },
   warm: { top: '#3d4f96', hor: '#ffb07a', bot: '#6b5a6e' }, grey: { top: '#6d7c90', hor: '#c2cbd6', bot: '#8a95a3' },
@@ -2036,7 +2274,7 @@ const Music = {
   },
   pool(mode) { // morceaux qui conviennent : le lieu d'abord, puis l'ambiance de promenade
     // promenade : uniquement l'instrumental (Groove) ; les morceaux chantés seulement pendant une activité
-    if (['morning', 'afternoon', 'evening', 'night', 'mellow', 'rain'].includes(mode)) return this.list.filter(x => (x.tags || []).includes('promenade'));
+    if (['morning', 'afternoon', 'evening', 'night', 'mellow', 'rain'].includes(mode)) return []; // promenade : jazz instrumental uniquement
     const act = this.danceTrack ? 'scene' : this.activity || (this.place && ['cuisine', 'livre'].includes(this.place) ? this.place : null);
     if (!act) return [];
     return this.list.filter(x => (x.tags || []).includes(act));
@@ -2116,7 +2354,7 @@ setInterval(() => {
   const day = en ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()] : DAYS[d.getDay()];
   const ph = en ? { nuit: 'night', matin: 'morning', midi: 'noon', 'après-midi': 'afternoon', soir: 'evening' }[phaseName(HOUR)] : phaseName(HOUR);
   const wt = en ? { clair: 'clear', nuageux: 'cloudy', pluie: 'rain' }[weather] : weather;
-  $('dy').textContent = `${day} · ${ph} · ${wt}` + (ev ? ' · ' + ev : '') + (fast ? ' · ' + tr('accéléré') : '') + (CITY ? ` · ${tr('heure de')} ${CITY}` : '');
+  $('dy').textContent = `${day} · ${ph} · ${wt} · ${SEASONS[season][en ? 'en' : 'fr'].toLowerCase()}` + (ev ? ' · ' + ev : '') + (fast ? ' · ' + tr('accéléré') : '') + (CITY ? ` · ${tr('heure de')} ${CITY}` : '');
   const md = mood(HOUR); $('whoMood').textContent = (typeof traits !== 'undefined' && traits.length) ? traits.map(i => TRAITS[i][0] + ' ' + TRAITS[i][en ? 2 : 1]).join(' · ') : tr('Humeur : ') + (en ? { festif: 'festive', cosy: 'cosy', rêveur: 'dreamy', 'en forme': 'energetic', inspiré: 'inspired', détendu: 'relaxed' }[md] : md);
   const g = dial, W = 104; g.clearRect(0, 0, W, W); g.save(); g.beginPath(); g.arc(52, 52, 50, 0, 7); g.clip();
   const gr = g.createLinearGradient(0, 0, 0, W); gr.addColorStop(0, '#' + skyU.top.value.getHexString()); gr.addColorStop(.62, '#' + skyU.hor.value.getHexString()); gr.addColorStop(.62, '#2f5a30'); gr.addColorStop(1, '#203f22');
@@ -2138,7 +2376,7 @@ const rim = new T.DirectionalLight(0x8cff6a, .9); rim.position.set(-3, 2, -3); c
 const pod = new T.Mesh(new T.CircleGeometry(1.1, 48).rotateX(-Math.PI / 2).translate(0, .09, 0), new T.ShadowMaterial({ opacity: .28 })); pod.position.y = -.09; pod.receiveShadow = true; casS.add(pod);
 const podRing = new T.Mesh(new T.TorusGeometry(.95, .02, 8, 64), new T.MeshBasicMaterial({ color: 0x62e04a })); podRing.rotation.x = Math.PI / 2; podRing.position.y = .01; casS.add(podRing); podRing.material.visible = false;
 const casSim = { seed: 1, act: 'idle', moving: false, phase: 0, umb: null };
-const casAv = makeAvatar(look); casS.add(casAv.g);
+let casAv = makeAvatar(look); casS.add(casAv.g);
 let casYaw = .12, casDirty = true;
 function sizeCas() { const c = $('casCv'), r = c.getBoundingClientRect(); if (r.width && r.height) { casR.setSize(r.width, r.height, false); casC.aspect = r.width / r.height; casC.updateProjectionMatrix(); } }
 function renderCas(t, mode) {
@@ -2165,7 +2403,7 @@ function swatches(el, arr, k) {
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return; look[k] = +b.dataset.i; onLook(); }; return sync;
 }
 function renderTileNames() {
-  const sets = [['tHair', LANG === 'en' ? HAIRS_EN : HAIRS], ['tOut', LANG === 'en' ? OUTS_EN : OUTS], ['tBody', LANG === 'en' ? ['Broad build', 'Slim build'] : ['Carrure large', 'Carrure fine']]];
+  const sets = [['tHair', LANG === 'en' ? HAIRS_EN : HAIRS], ['tOut', LANG === 'en' ? OUTS_EN : OUTS], ['tBody', LANG === 'en' ? ['Man', 'Woman'] : ['Homme', 'Femme']]];
   for (const [id, arr] of sets) $(id).querySelectorAll('button span').forEach((sp, i) => sp.textContent = arr[i]);
 }
 function tiles(el, names, k) {
@@ -2173,7 +2411,7 @@ function tiles(el, names, k) {
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return; look[k] = +b.dataset.i; onLook(); };
   return () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.i === look[k])));
 }
-const syncs = [swatches($('sSkin'), SKIN, 's'), swatches($('sHairC'), HAIRC, 'hc'), swatches($('sTop'), TOPS, 't'), swatches($('sBot'), BOTS, 'b'), tiles($('tHair'), HAIRS, 'h'), tiles($('tOut'), OUTS, 'o'), tiles($('tBody'), ['Carrure large', 'Carrure fine'], 'g')];
+const syncs = [swatches($('sSkin'), SKIN, 's'), swatches($('sHairC'), HAIRC, 'hc'), swatches($('sTop'), TOPS, 't'), swatches($('sBot'), BOTS, 'b'), tiles($('tHair'), HAIRS, 'h'), tiles($('tOut'), OUTS, 'o'), tiles($('tBody'), ['Homme', 'Femme'], 'g')];
 let thumbT = 0;
 function onLook() {
   casAv.setLook(look); syncs.forEach(f => f()); saveLook();
@@ -2338,7 +2576,7 @@ function applyLang() {
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
   document.querySelectorAll('[data-tp]').forEach(el => { el.placeholder = tr(el.dataset.tp); });
   document.querySelectorAll('.langBtn').forEach(b => b.textContent = LANG === 'fr' ? 'EN' : 'FR');
-  renderTravel(); renderTileNames(); updateQBtn(); setQualBtn(); if (typeof TRAITS !== 'undefined' && TRAITS) renderTraits();
+  renderTravel(); renderTileNames(); updateQBtn(); setQualBtn(); if (typeof TRAITS !== 'undefined' && TRAITS) renderTraits(); applySeason(false);
 }
 function setLang(l) { LANG = l; lsSet('qd-lang', l); applyLang(); }
 document.querySelectorAll('.langBtn').forEach(b => b.onclick = () => setLang(LANG === 'fr' ? 'en' : 'fr'));
@@ -2834,7 +3072,7 @@ function frame(nowT) {
   for (const s of peers.values()) stepPeer(s, dt, t);
   if (started) me.update(dt, t);
   mo.update(dt, t); chef.update(dt, t); vendors.forEach(v => v.update(dt, t));
-  zoneScreens.forEach((m, i) => m.emissive.setHSL((t * .08 + i * .23) % 1, .8, .5)); zoneLanterns.forEach(m => m.emissiveIntensity = .35 + LIT * 2.2); updateEvent(); tourStep(dt); updateAct(dt); bbStep(dt, t); dnStep(); gyStep(dt, t); autoQual(dt);
+  zoneScreens.forEach((m, i) => m.emissive.setHSL((t * .08 + i * .23) % 1, .8, .5)); zoneLanterns.forEach(m => m.emissiveIntensity = .35 + LIT * 2.2); updateEvent(); tourStep(dt); updateAct(dt); bbStep(dt, t); dnStep(); gyStep(dt, t); updateSeason(dt, t); autoQual(dt);
   if (started && NIGHT > .6) quest('night');
   if (started && me.moving && pigeons.some(p => p.fly <= 0 && Math.hypot(p.x - me.x, p.y - me.y) < 1.3)) quest('pigeons');
   dj.update(dt, t); kids.forEach(k => updateKid(k, dt, t)); critters.forEach(c => updateCritter(c, dt, t)); updateCars(dt);
