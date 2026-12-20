@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Quartier Diakhaby</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="theme-color" content="#1d4f9c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Quartier Diakhaby">
+<meta name="claude:search" content="Portfolio interactif de Mohamed Diakhaby présenté comme un quartier 3D de jeu de simulation de vie. On crée son avatar, on marche librement et on visite des bâtiments et des espaces qui présentent son parcours, ses diplômes, ses jeux vidéo, son roman illustré, ses compétences, ses trophées, ses photos et ses passions, avec des mini-jeux de basket, de danse et de réflexes. Le soleil suit l'heure locale du visiteur, une mélodie douce joue et des habitants, enfants et animaux animent les rues tropicales. Ressemble à un jeu de simulation de vie en 3D ou à un CV gamifié.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--green:#62e04a;--gold:#ffcf4a;--ink:#eef4ff;--mute:#a9bbdc;--glass:rgba(10,20,46,.78);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1a33;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+a{color:#8fd0ff}
+.hide{display:none!important}
+.disp{font-family:Fredoka,Nunito,sans-serif;font-weight:700;letter-spacing:.2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#loader{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#173a70,#060d22);transition:opacity .6s}
+#loader.out{opacity:0;pointer-events:none}
+#loader div{display:grid;justify-items:center;gap:14px;color:#dbe7ff;font-weight:800}
+#loader i{width:220px;height:8px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;position:relative}
+#loader i::after{content:"";position:absolute;inset:0;width:40%;border-radius:9px;background:var(--green);animation:ld 1.1s ease-in-out infinite}
+@keyframes ld{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+</style>
+<div id="loader"><div><div class="mark" aria-hidden="true"></div><span class="disp" style="font-size:24px">Mohamed Diakhaby</span><i></i><small data-t="Construction du quartier…">Construction du quartier…</small></div></div>
+
+<style>
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.tag{position:absolute;left:0;top:0;transform:translate(-50%,-50%);background:rgba(8,18,42,.72);color:#fff;font-weight:800;font-size:12px;padding:2px 9px;border-radius:999px;white-space:nowrap;border:1px solid rgba(255,255,255,.18)}
+.tag.peer{background:rgba(30,110,200,.85)}
+.bub{position:absolute;left:0;top:0;transform:translate(-50%,-100%);background:#fff;color:#10213f;font-weight:800;font-size:13px;padding:6px 12px;border-radius:16px;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.3);max-width:240px;overflow:hidden;text-overflow:ellipsis;transition:opacity .2s}
+.bub::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
+.bub svg{width:22px;height:22px;display:block}
+.bub.think{border-radius:20px}
+.hud{position:fixed;z-index:5;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#who{top:14px;left:14px;display:flex;gap:10px;align-items:center;padding:6px 16px 6px 6px}
+#who img{width:48px;height:48px;border-radius:50%;background:#1c3f7a;border:2px solid var(--green);object-fit:cover}
+#who b{display:block;font-size:17px;line-height:1.1}
+#who small{font-size:13px;color:var(--mute)}
+#clock{left:14px;bottom:86px;padding:8px 10px 8px 8px;display:flex;gap:10px;align-items:center}
+#dial{width:52px;height:52px;border-radius:50%;flex:none}
+#volPop{position:absolute;left:0;bottom:calc(100% + 10px);width:min(300px,86vw);padding:12px 14px;border-radius:16px;background:rgba(14,22,44,.94);border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 40px rgba(0,0,0,.45);display:grid;gap:10px;z-index:5}
+#volPop.hide{display:none}#volPop .vt{display:flex;align-items:center;justify-content:space-between;gap:10px;font:700 14px Fredoka,Nunito,sans-serif;color:#fff}#volPop .vt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#volPop .vr{display:flex;align-items:center;gap:8px}#volPop .rb.sm{width:34px;height:34px;font:700 18px Nunito,sans-serif;flex:none}#volRange{flex:1;accent-color:#62e04a;height:28px}#volVal{min-width:30px;text-align:right;font:700 13px Nunito,sans-serif;color:#cfe0ff}
+#volMute[aria-pressed="true"] #volWave{display:none}#volMute[aria-pressed="true"]{background:#b3261e;color:#fff}
+@media (pointer:coarse){#volPop{top:calc(100% + 10px);bottom:auto}}
+.fi{width:22px;height:22px;color:#fff;display:block}#travel .fi{width:24px;height:24px}.rb .fi,.pill .fi{color:currentColor}
+#clock .t{font-size:28px;line-height:1}
+#clock .d{font-size:12.5px;color:var(--mute);line-height:1.25;max-width:170px}
+.rb{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.08);display:grid;place-items:center;flex:none}
+.rb:hover{background:rgba(255,255,255,.18)}
+.rb[aria-pressed=true]{background:var(--green);color:#0b3a12;border-color:transparent}
+.rb svg{width:20px;height:20px}
+#camc{right:14px;bottom:86px;padding:6px;display:grid;grid-template-columns:repeat(2,42px);gap:6px}
+#online{top:14px;right:14px;padding:8px 14px;max-width:240px;font-size:14px}
+#online b{display:block;font-size:12.5px;color:var(--mute)}
+#online ul{list-style:none;margin:4px 0 0;padding:0;max-height:130px;overflow:auto}
+#online li{display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#online li i{width:9px;height:9px;border-radius:50%;flex:none;background:#5fc8ff}
+#online li.me i{background:var(--green)}
+#travel{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:4px;padding:6px;max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none}
+#travel button{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:14px;padding:6px 7px;min-width:62px;background:transparent;font-size:11.5px;font-weight:800}
+#travel button:hover,#travel button.on{background:rgba(255,255,255,.12)}
+#travel button span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+#travel svg{width:18px;height:18px}
+#tip{position:fixed;z-index:6;pointer-events:none;background:#fff;color:#10213f;border-radius:12px;padding:4px 12px;font-weight:800;font-size:14px;box-shadow:0 6px 16px rgba(0,0,0,.35);transform:translate(-50%,-140%)}
+#vign{position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,8,24,.45))}
+
+@media(max-width:720px){#who{padding:4px}#who>div{display:none}#toasts{top:132px}#online{display:none}#clock .d{display:none}#camc{grid-template-columns:repeat(2,40px)}#camc .rb{width:40px;height:40px}#who small{display:none}#travel button{min-width:56px;font-size:10.5px;padding:5px 4px}#travel button span{width:28px;height:28px}}
+</style>
+<canvas id="game" tabindex="0" aria-label="Quartier en 3D de Mohamed Diakhaby. Utilisez la barre des lieux pour visiter chaque bâtiment."></canvas>
+<div id="vign"></div>
+<div id="tags"></div>
+<div id="who" class="hud hide"><img id="mini" alt=""><div><b class="disp"><span id="whoName">Visiteur</span><span id="whoBadge" class="hide" title="Citoyen d’honneur">★</span></b><small id="whoMood">Humeur : inspiré</small></div></div>
+<div id="online" class="hud hide"><b data-t="Dans le quartier en ce moment">Dans le quartier en ce moment</b><ul id="peers"></ul></div>
+<div id="clock" class="hud hide">
+  <canvas id="dial" width="104" height="104" aria-hidden="true"></canvas>
+  <div><div class="t disp" id="tm">--:--</div><div class="d" id="dy">—</div></div>
+  <button class="rb" id="bWeather" title="Météo" aria-label="Changer la météo"></button>
+  <button class="rb" id="bSpeed" aria-pressed="false" title="Accélérer le temps" aria-label="Accélérer le temps"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg></button>
+  <button class="rb" id="bMusic" aria-pressed="true" title="Musique" aria-label="Musique"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 4v11.3A3.5 3.5 0 1 0 11 18V8h8V4z"/></svg></button>
+  <div id="volPop" class="hide" role="dialog" aria-label="Volume"><div class="vt"><b id="volTrack">Musique</b><button class="rb sm" id="volMute" aria-pressed="false" title="Couper le son" aria-label="Couper le son"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="volWave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+  <div class="vr"><button class="rb sm" id="volDown" aria-label="Baisser le son">−</button><input id="volRange" type="range" min="0" max="100" step="1" aria-label="Volume"><button class="rb sm" id="volUp" aria-label="Monter le son">+</button><span id="volVal">80</span></div></div>
+</div>
+<div id="camc" class="hud hide">
+  <button class="rb" id="rL" aria-label="Tourner la caméra à gauche" title="Tourner (Q)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button>
+  <button class="rb" id="rR" aria-label="Tourner la caméra à droite" title="Tourner (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg></button>
+  <button class="rb" id="zIn" aria-label="Zoomer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="rb" id="zOut" aria-label="Dézoomer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12h14"/></svg></button>
+</div>
+<nav id="travel" class="hud hide" aria-label="Lieux du quartier"></nav>
+<div id="tip" class="hide"></div>
+<style>
+#tools{top:14px;right:14px;display:flex;gap:6px;padding:6px}
+#tools .rb{width:auto;min-width:42px;padding:0 12px;border-radius:999px;font-weight:900;font-size:13px;gap:6px;display:flex;align-items:center}
+#online{top:72px}
+#whoBadge{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--gold);color:#3a2a00;font-size:13px;margin-left:6px;vertical-align:2px}
+#joy{position:fixed;z-index:6;left:18px;bottom:96px;width:120px;height:120px;border-radius:50%;background:rgba(10,20,46,.45);border:2px solid rgba(255,255,255,.35);backdrop-filter:blur(6px);touch-action:none;display:grid;place-items:center}
+#knob{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#act{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:170px;border:0;border-radius:999px;padding:12px 22px;font:700 17px Fredoka,Nunito,sans-serif;background:linear-gradient(#8cf06f,#3fbf2a);color:#0b3a12;box-shadow:0 5px 0 #2a8a19,0 8px 24px rgba(0,0,0,.35)}
+#act kbd{font:800 12px Nunito,sans-serif;background:rgba(0,0,0,.18);border-radius:6px;padding:1px 6px;margin-left:8px}
+.card2{position:fixed;z-index:12;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));padding:16px 18px}
+#tourAsk,#tourCard{bottom:96px}
+#tourAsk,#tourCard{bottom:170px}
+.card2 p{margin:6px 0 12px;font-size:16px}
+.card2 .row2{display:flex;gap:8px;flex-wrap:wrap}
+.card2 .meta{color:var(--mute);font-weight:800;font-size:13px}
+.pill{border:0;border-radius:999px;padding:10px 18px;font-weight:900;background:var(--green);color:#0b3a12}
+.pill.alt{background:rgba(255,255,255,.12);color:#fff;border:1px solid var(--line)}
+#quests{top:72px;right:14px;left:auto;transform:none;width:min(360px,calc(100% - 24px))}
+#quests h3{margin:0 0 8px;font-size:20px}
+#qList{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#qList li{display:flex;gap:10px;align-items:center;font-weight:700;font-size:14.5px}
+#qList i{width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;border:2px solid var(--line);font-style:normal;font-weight:900;font-size:13px}
+#qList li.ok{color:var(--mute)}#qList li.ok i{background:var(--green);color:#0b3a12;border-color:transparent}
+#bbUI{position:fixed;inset:auto 0 18px 0;z-index:8;display:grid;justify-items:center;gap:10px;pointer-events:none}
+#bbUI .hud{position:static;pointer-events:auto;padding:12px 16px;display:grid;gap:10px;width:min(520px,calc(100% - 24px))}
+#bbScore{font:700 20px Fredoka,Nunito,sans-serif}
+.meter{position:relative;height:18px;border-radius:9px;background:linear-gradient(90deg,#e5484d,#ffcf3f 38%,#62e04a 44%,#62e04a 56%,#ffcf3f 62%,#e5484d)}
+#bbAimK{position:absolute;top:-5px;width:6px;height:28px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 8px #000}
+.pow{position:relative;height:18px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+.pow::before{content:"";position:absolute;left:66%;width:12%;top:0;bottom:0;background:rgba(98,224,74,.35)}
+#bbPowF{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:left;background:linear-gradient(90deg,#ffcf3f,#ff7a1a)}
+.mrow{display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:center;font-weight:800;font-size:13px;color:var(--mute)}
+#dnUI{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:8;width:min(360px,calc(100% - 24px));padding:10px 12px 12px}
+@media (min-width:760px){#dnUI{left:auto;right:18px;transform:none;bottom:18px;width:320px}#dnLanes{height:min(62vh,460px)}}
+@media (max-width:759px){#dnLanes{height:min(34vh,260px)}}
+#dnTop{display:flex;justify-content:space-between;align-items:center;font:700 18px Fredoka,Nunito,sans-serif;margin-bottom:8px}
+#dnLanes{position:relative;height:min(46vh,340px);display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#dnLanes>button{position:relative;border:0;border-radius:14px;background:rgba(255,255,255,.06);overflow:hidden;color:#fff;font-size:26px;display:flex;align-items:flex-end;justify-content:center;padding:0 0 8px;touch-action:none}
+#dnLanes>button::after{content:"";position:absolute;left:8%;right:8%;bottom:6px;height:44px;border-radius:12px;border:3px solid rgba(255,255,255,.5)}
+#dnLanes>button.pr::after{animation:pr .18s}
+@keyframes pr{from{background:rgba(255,255,255,.5)}}
+.note{position:absolute;left:8%;right:8%;top:0;height:44px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:24px;font-weight:900;color:#0a132e;box-shadow:0 0 16px currentColor}
+.n0{background:#ff5ca8}.n1{background:#4fd1ff}.n2{background:#62e04a}.n3{background:#ffcf3f}
+#dnFeed{position:absolute;left:0;right:0;top:30%;text-align:center;font:700 28px Fredoka,Nunito,sans-serif;pointer-events:none;text-shadow:0 2px 10px #000;opacity:0}
+#dnFeed.pop{animation:fd .6s}
+@keyframes fd{0%{opacity:1;transform:scale(1.3)}100%{opacity:0;transform:scale(1)}}
+#result{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(2,8,24,.55);backdrop-filter:blur(6px)}
+#result .hud{position:static;padding:24px 28px;text-align:center;display:grid;gap:8px;min-width:280px}
+#resB{font:700 46px Fredoka,Nunito,sans-serif;color:var(--gold)}
+#toasts{position:fixed;top:84px;left:50%;transform:translateX(-50%);z-index:40;display:grid;gap:8px;justify-items:center;pointer-events:none}
+.toast{display:flex;gap:8px;align-items:center;background:rgba(10,20,46,.9);border:1px solid rgba(255,207,74,.6);color:#fff;font-weight:800;padding:8px 16px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:tin .35s;transition:opacity .5s,transform .5s;max-width:min(560px,92vw)}
+.toast svg{width:20px;height:20px;flex:none}
+.toast.out{opacity:0;transform:translateY(-10px)}
+@keyframes tin{from{opacity:0;transform:translateY(-12px)}}
+#reader{position:fixed;inset:0;z-index:25;display:grid;place-items:center;padding:14px;background:rgba(2,8,24,.6);backdrop-filter:blur(8px)}
+#reader .rdTop{display:flex;align-items:center;gap:10px;padding:12px 18px 0;font:700 15px Fredoka,Nunito,sans-serif;color:#5a3d24}#reader .rdTop b{white-space:nowrap}#rdCh{flex:1;min-width:0;padding:7px 10px;border-radius:10px;border:1px solid #d8c9a8;background:#fffaf0;color:#2a2016;font:600 14px Nunito,sans-serif}
+#reader .bk{width:min(760px,100%);max-height:calc(100% - 8px);display:flex;flex-direction:column;background:#f6efe0;color:#2a2016;border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 0 0 10px #e9dfc8;overflow:hidden}
+#rdPage{padding:28px clamp(18px,5vw,52px);overflow:auto;font:17px/1.7 Georgia,'Times New Roman',serif}
+#rdPage img{display:block;max-height:46vh;margin:0 auto 14px;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+#rdPage h3{text-align:center;font:700 26px Fredoka,Nunito,sans-serif;margin:6px 0}
+#rdPage h4{font:700 19px Fredoka,Nunito,sans-serif;margin:18px 0 6px;color:#6b3f22}
+#rdPage .ep{text-align:center;font-style:italic;color:#6b5a44}
+#rdPage p{margin:0 0 10px;text-indent:1.4em}
+.rdBar{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 16px;background:#e9dfc8}
+.rdBar button{border:0;border-radius:999px;padding:9px 16px;font-weight:900;background:#6b3f22;color:#fff}
+.rdBar button:disabled{opacity:.35}
+.tag.gold{background:linear-gradient(#ffd96b,#e3a826);color:#3a2a00}
+.gb{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.gb li{background:rgba(255,255,255,.06);border-radius:14px;padding:10px 14px}
+.gb b{color:var(--ac)}.gb p{margin:2px 0 0!important}
+#gbMsg{width:100%;font:16px Nunito,sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:#fff;resize:vertical}
+.cvimg{width:100%;max-width:420px;border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.4);display:block}
+@media (pointer:coarse){#clock{top:72px;bottom:auto;padding:5px 8px 5px 5px;gap:6px}#clock .rb{width:36px;height:36px}#dial{width:40px;height:40px}#clock .t{font-size:22px}#travel{bottom:8px;max-width:calc(100% - 16px)}#camc{bottom:88px}#joy{bottom:88px}#act,#tourAsk,#tourCard{bottom:222px}#dnUI{bottom:8px}#tools{top:auto;bottom:auto;top:14px}}
+@media(max-width:720px){#tools .rb span.lbl{display:none}}
+</style>
+<div id="tools" class="hud hide">
+  <button class="rb" id="bQuest" title="Quêtes"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 7 7 .6-5.3 4.7 1.7 7.2L12 17.7 5.6 21.5l1.7-7.2L2 9.6 9 9z"/></svg><span>0/9</span></button>
+  <button class="rb" id="bTour" title="Visite guidée"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a6 6 0 0 0-6 6c0 4.5 6 12 6 12s6-7.5 6-12a6 6 0 0 0-6-6zm0 8.5A2.5 2.5 0 1 1 12 5.5a2.5 2.5 0 0 1 0 5z"/></svg><span class="lbl" data-t="Visite guidée">Visite guidée</span></button>
+  <button class="rb" id="bQual" aria-pressed="false" title="Qualité"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></button>
+  <button class="rb langBtn" title="Langue / Language">EN</button>
+</div>
+<div id="joy" class="hide" aria-hidden="true"><div id="knob"></div></div>
+<button id="act" class="hide"><b>Entrer</b><kbd>Entrée</kbd></button>
+<div id="tourAsk" class="hud card2 hide"><div class="meta">Mohamed Diakhaby</div><p data-t="Salut ! Je suis Mohamed. Je te fais visiter mon quartier ?">Salut ! Je suis Mohamed. Je te fais visiter mon quartier ?</p><div class="row2"><button class="pill" id="tourAskYes" data-t="Oui, avec plaisir">Oui, avec plaisir</button><button class="pill alt" id="tourAskNo" data-t="Non merci">Non merci</button></div></div>
+<div id="tourCard" class="hud card2 hide"><div class="meta" id="tourStep"></div><p id="tourTxt"></p><div class="row2"><button class="pill" id="tourOpen" data-t="Entrer">Entrer</button><button class="pill alt" id="tourNext">Étape suivante</button><button class="pill alt" id="tourStop" data-t="Arrêter">Arrêter</button></div></div>
+<div id="quests" class="hud card2 hide"><h3 class="disp" data-t="Quêtes">Quêtes</h3><ul id="qList"></ul><div class="row2" style="margin-top:12px"><button class="pill alt" id="qClose" data-t="Fermer">Fermer</button></div></div>
+<div id="bbUI" class="hide"><div class="hud"><div style="display:flex;justify-content:space-between;align-items:center"><span id="bbScore"></span><small class="meta" id="bbBest"></small></div>
+  <div class="mrow"><span data-t="Viser">Viser</span><div class="meter"><i id="bbAimK"></i></div></div>
+  <div class="mrow"><span data-t="Tirer">Tirer</span><div class="pow"><i id="bbPowF"></i></div></div>
+  <div class="row2" style="display:flex;gap:8px"><button class="pill" id="bbBtn" style="flex:1;font-size:18px">Viser</button><button class="pill alt" id="bbQuit" data-t="Quitter">Quitter</button></div></div></div>
+<div id="dnUI" class="hud hide"><div id="dnTop"><span id="dnScore">0</span><button class="pill alt" id="dnQuit" data-t="Quitter">Quitter</button></div><div id="dnLanes"><button aria-label="Gauche">←</button><button aria-label="Bas">↓</button><button aria-label="Haut">↑</button><button aria-label="Droite">→</button></div><div id="dnFeed"></div></div>
+<div id="gyUI" class="hud hide"><div class="gyTop"><b id="gyName" class="disp"></b><span id="gyDots"></span><button class="pill alt" id="gyQuit" data-t="Quitter">Quitter</button></div>
+<div class="gyRow"><span id="gyReps">0 / 8</span><span id="gyScore">0 pts</span></div>
+<div id="gyBar"><i id="gyZone"></i><b id="gyCur"></b></div><div id="gyFeed"></div>
+<button id="gyGo" class="btn">Pousser ! <small>espace</small></button></div>
+<style>
+
+/* téléphone à l'horizontale et petits écrans */
+@media (pointer:coarse) and (max-height:520px){
+#clock{top:8px!important;left:74px;padding:3px 6px 3px 3px}#clock .t{font-size:18px}#dial{width:32px;height:32px}#clock .rb{width:32px;height:32px}
+#travel{bottom:6px;padding:4px}#travel button{min-width:44px;padding:3px 4px;font-size:0;gap:0}#travel button span{width:28px;height:28px}
+#joy{bottom:62px;width:92px;height:92px;left:12px}#camc{bottom:62px}#act,#tourAsk,#tourCard{bottom:66px}#toasts{top:56px}
+#lot .win{max-height:calc(100% - 4px)}.hero{min-height:110px;padding:12px 16px}.hero h2{font-size:26px}
+#gyUI{bottom:6px;padding:8px 10px;gap:6px}#gyGo{padding:9px;font-size:16px}#dnLanes{height:min(48vh,220px)!important}
+#cas{grid-template-columns:minmax(0,1fr) minmax(280px,46%)!important;grid-template-rows:1fr!important}#casPanel{order:0!important;margin:8px}
+}
+@media (max-width:380px){#travel button{min-width:48px}#tools .rb{min-width:36px;padding:0 9px}#who img{width:36px;height:36px}}
+@media (pointer:coarse) and (min-height:521px){#toasts{top:132px!important}}
+
+/* encoches et barres système (app installée sur l'écran d'accueil) */
+@supports (padding:env(safe-area-inset-top)){
+#who,#tools{margin-top:env(safe-area-inset-top)}
+#travel{margin-bottom:env(safe-area-inset-bottom)}
+#joy,#camc{margin-bottom:env(safe-area-inset-bottom)}
+#cineRoom{padding-top:max(env(safe-area-inset-top),14px)}
+@media (pointer:coarse){#clock{margin-top:env(safe-area-inset-top)}}
+}
+body.mg #clock,body.mg #camc,body.mg #act,body.mg #joy,body.mg #tourAsk{display:none!important}
+#gyUI{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:8;width:min(420px,calc(100% - 24px));padding:12px 14px 14px;display:grid;gap:10px}
+.gyTop{display:flex;align-items:center;gap:10px}.gyTop b{flex:1;font:700 18px Fredoka,Nunito,sans-serif}
+#gyDots{display:flex;gap:5px}#gyDots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.2)}#gyDots i.on{background:#ffcf4a}#gyDots i.ok{background:#62e04a}
+.gyRow{display:flex;justify-content:space-between;font:700 15px Nunito,sans-serif;color:#cfe0ff}
+#gyBar{position:relative;height:26px;border-radius:13px;background:linear-gradient(90deg,#b3261e,#3a2440 40%,#3a2440 60%,#b3261e);overflow:hidden;box-shadow:inset 0 0 0 2px rgba(255,255,255,.15)}
+#gyZone{position:absolute;top:0;bottom:0;background:rgba(98,224,74,.75);border-radius:10px}#gyCur{position:absolute;top:-3px;bottom:-3px;width:6px;margin-left:-3px;background:#fff;border-radius:3px;box-shadow:0 0 10px #fff}
+#gyFeed{text-align:center;font:700 20px Fredoka,Nunito,sans-serif;min-height:24px;opacity:0}#gyFeed.pop{animation:fd .7s}
+#gyGo{font-size:20px;padding:14px;touch-action:manipulation}#gyGo small{opacity:.7;font-size:12px;margin-left:6px}
+@media (pointer:coarse){#gyGo small{display:none}}
+</style>
+<section id="cineRoom" class="hide" role="dialog" aria-modal="true" aria-label="Salle de cinéma">
+  <div class="cr-beam" aria-hidden="true"></div>
+  <div class="cr-top"><div><b class="disp" data-t="Ciné Diakhaby">Ciné Diakhaby</b><span id="crNow" data-t="Séance : Le film du parcours">Séance : Le film du parcours</span></div><button class="pill alt" id="crClose" data-t="Quitter la salle">Quitter la salle</button></div>
+  <div class="cr-stage">
+    <div class="cr-valance" aria-hidden="true"></div>
+    <div class="cr-screen"><video id="crVid" playsinline preload="metadata" poster="img/film-poster.jpg" src="vid/parcours.mp4"></video>
+      <button id="crPlay" class="cr-play"><span>▶</span><b data-t="Lancer la séance">Lancer la séance</b><small data-t="1 min 38 · voix off · sous-titres">1 min 38 · voix off · sous-titres</small></button></div>
+    <div class="cr-curtain l" aria-hidden="true"></div><div class="cr-curtain r" aria-hidden="true"></div>
+  </div>
+  <div class="cr-prog"><span data-t="Au programme">Au programme</span>
+    <button data-src="vid/parcours.mp4" data-poster="img/film-poster.jpg" class="on" data-t="Le film du parcours">Le film du parcours</button>
+    <button data-src="vid/legend-of-momo.mp4" data-poster="img/momo-150.jpg" data-t="The Legend of Momo · bande-annonce">The Legend of Momo · bande-annonce</button>
+    <button data-src="vid/runaway-dev.mp4" data-poster="img/runaway-editeur.jpg" data-t="Runaway · coulisses">Runaway · coulisses</button>
+    <button data-src="vid/dj.mp4" data-poster="img/dj-poster.jpg" data-t="DJ set">DJ set</button></div>
+  <div class="cr-seats" aria-hidden="true"><i></i><i></i><i></i></div>
+</section>
+<style>
+#cineRoom{position:fixed;inset:0;z-index:24;display:grid;grid-template-rows:auto 1fr auto auto;gap:10px;padding:14px 18px 0;background:radial-gradient(ellipse at 50% 30%,#2a1626 0%,#120a14 55%,#07040a 100%);color:#fff;overflow:hidden}
+#cineRoom.hide{display:none}
+.cr-beam{position:absolute;left:50%;top:-10%;width:70%;height:80%;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 0%,rgba(255,240,200,.10),transparent 60%);pointer-events:none;opacity:0;transition:opacity 1.2s}
+#cineRoom.playing .cr-beam{opacity:1}
+.cr-top{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.cr-top b{display:block;font-size:clamp(20px,3vw,28px);color:#ffcf4a;letter-spacing:.06em;text-shadow:0 0 18px rgba(255,180,60,.5)}
+.cr-top span{font-size:13.5px;color:#d9c8e6}
+.cr-stage{position:relative;display:grid;place-items:center;min-height:0;padding:28px 6% 8px}
+.cr-valance{position:absolute;left:0;right:0;top:0;height:34px;background:repeating-linear-gradient(90deg,#7a0f1f 0 22px,#9e1a2c 22px 44px);border-bottom:4px solid #d9a521;box-shadow:0 8px 20px rgba(0,0,0,.6);border-radius:0 0 12px 12px;z-index:3}
+.cr-screen{position:relative;width:min(100%,calc((100vh - 270px) * 16 / 9));aspect-ratio:16/9;background:#000;border-radius:8px;box-shadow:0 0 0 6px #1b1018,0 0 60px rgba(255,220,160,.18),0 30px 80px rgba(0,0,0,.8);overflow:hidden;z-index:1}
+.cr-screen video{width:100%;height:100%;display:block;object-fit:contain;background:#000}
+.cr-play{position:absolute;inset:0;margin:auto;width:min(340px,80%);height:max-content;display:grid;justify-items:center;gap:6px;padding:18px;border:0;border-radius:20px;background:rgba(10,6,14,.72);color:#fff;backdrop-filter:blur(4px)}
+.cr-play span{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(#ffd75a,#e9a21a);color:#2a1606;font-size:26px;box-shadow:0 0 30px rgba(255,200,80,.5)}
+.cr-play b{font:700 19px Fredoka,Nunito,sans-serif}.cr-play small{color:#d9c8e6}
+#cineRoom.playing .cr-play{display:none}
+.cr-curtain{position:absolute;top:0;bottom:0;width:52%;z-index:2;background:repeating-linear-gradient(90deg,#5e0a17 0 18px,#8d1628 18px 30px,#a61e33 30px 40px,#7a0f1f 40px 58px);box-shadow:inset 0 -40px 60px rgba(0,0,0,.5);transition:transform 1.6s cubic-bezier(.6,0,.2,1)}
+.cr-curtain.l{left:0;transform:translateX(-88%);border-radius:0 0 40px 0}.cr-curtain.r{right:0;transform:translateX(88%);border-radius:0 0 0 40px}
+#cineRoom.closed .cr-curtain.l{transform:translateX(0)}#cineRoom.closed .cr-curtain.r{transform:translateX(0)}
+.cr-prog{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;padding:4px 0}
+.cr-prog span{font:700 12px Nunito,sans-serif;text-transform:uppercase;letter-spacing:.1em;color:#b9a6c9;margin-right:4px}
+.cr-prog button{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#f2e8ff;border-radius:999px;padding:8px 14px;font:700 13px Nunito,sans-serif}
+.cr-prog button.on{background:#ffcf4a;color:#2a1606;border-color:transparent}
+.cr-seats{position:relative;height:clamp(70px,13vh,120px);margin:0 -18px}
+.cr-seats i{position:absolute;left:-2%;right:-2%;height:46px;background:radial-gradient(ellipse 26px 24px at 30px 100%,#2a1520 96%,transparent 100%) repeat-x;background-size:60px 46px}
+.cr-seats i:nth-child(1){bottom:46px;opacity:.55;background-position:30px 0}.cr-seats i:nth-child(2){bottom:20px;opacity:.8}.cr-seats i:nth-child(3){bottom:-8px;background-size:72px 54px;height:54px;background-image:radial-gradient(ellipse 31px 28px at 36px 100%,#1d0e16 96%,transparent 100%);background-position:12px 0}
+@media (max-width:720px){#cineRoom{padding:10px 10px 0}.cr-stage{padding:30px 0 6px}.cr-screen{width:100%}.cr-prog{gap:6px}.cr-prog button{padding:7px 10px;font-size:12px}.cr-top span{display:none}}
+@media (max-height:520px){.cr-seats{display:none}.cr-screen{width:min(100%,calc((100vh - 150px) * 16 / 9))}}
+</style>
+<div id="result" class="hide"><div class="hud"><div class="meta" id="resT"></div><div id="resB"></div><div class="meta" id="resS"></div><div class="row2" style="justify-content:center;margin-top:8px"><button class="pill" id="resAgain" data-t="Rejouer">Rejouer</button><button class="pill alt" id="resQuit" data-t="Quitter">Quitter</button></div></div></div>
+<div id="rxUI" class="hide"><div class="hud"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b class="disp" id="rxInfo"></b><button class="pill alt" id="rxQuit" data-t="Quitter">Quitter</button></div><button id="rxPad" class="wait">…</button></div></div>
+<style>
+#rxUI{position:fixed;inset:0;z-index:28;display:grid;place-items:center;padding:14px;background:rgba(2,8,24,.55);backdrop-filter:blur(6px)}
+#rxUI .hud{position:static;padding:16px;display:grid;gap:12px;width:min(520px,100%)}
+#rxPad{height:min(52vh,340px);border:0;border-radius:20px;font:700 clamp(22px,5vw,34px) Fredoka,Nunito,sans-serif;color:#fff;touch-action:manipulation}
+#rxPad.wait{background:#b3261e}#rxPad.go{background:#2fae3a}#rxPad.early{background:#6b44a8}#rxPad.shown{background:#1c6fd6}
+</style>
+<div id="toasts" aria-live="polite"></div>
+<div id="reader" class="hide" role="dialog" aria-modal="true" aria-label="Les Cinq Royaumes"><div class="bk"><div class="rdTop"><b>Les Cinq Royaumes</b><select id="rdCh" aria-label="Chapitre"></select></div><div id="rdPage"></div><div class="rdBar"><button id="rdPrev" data-t="Précédente">Précédente</button><span id="rdNum"></span><button id="rdNext" data-t="Suivante">Suivante</button><button id="rdClose" data-t="Fermer">Fermer</button></div></div></div>
+
+<style>
+#title{position:fixed;inset:0;z-index:20;display:grid;place-items:center;text-align:center;padding:20px;background:linear-gradient(180deg,rgba(4,10,28,.1),rgba(4,10,28,.15) 45%,rgba(4,10,28,.85))}
+#title .in{display:grid;justify-items:center;gap:10px;margin-top:22vh}
+.mark{width:58px;height:58px;position:relative;animation:float 3s ease-in-out infinite}
+.mark::before{content:"";position:absolute;inset:6px;border-radius:50%;border:5px solid var(--green);box-shadow:0 0 24px var(--green),inset 0 0 14px var(--green)}
+.mark::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;background:var(--green);box-shadow:0 0 18px var(--green)}
+@keyframes float{50%{transform:translateY(-8px)}}
+#title h1{margin:0;font-size:clamp(40px,8vw,84px);line-height:1;text-shadow:0 6px 30px rgba(0,0,0,.5)}
+#title p{margin:0;font-size:clamp(15px,2.2vw,20px);color:#dbe7ff;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.play{margin-top:16px;border:0;border-radius:999px;padding:16px 46px;font:700 22px Fredoka,Nunito,sans-serif;background:linear-gradient(#8cf06f,#3fbf2a);color:#0b3a12;box-shadow:0 6px 0 #2a8a19,0 0 40px rgba(98,224,74,.55)}
+.play:hover{filter:brightness(1.07)}
+#title small{color:#b9c8e6;font-size:13px}
+</style>
+<section id="title" aria-label="Accueil">
+  <div class="in">
+    <div class="mark" aria-hidden="true"></div>
+    <h1 class="disp">Mohamed Diakhaby</h1>
+    <p data-t="Ingénieur · Entrepreneur · Formateur · Développeur de jeux vidéo · Auteur · DJ">Ingénieur · Entrepreneur · Formateur · Développeur de jeux vidéo · Auteur · DJ</p>
+    <button class="play" id="play" data-t="Jouer">Jouer</button>
+    <button class="ghost langBtn" style="margin-top:4px">EN</button>
+    <small data-t="Le ciel suit ton heure locale · musique et sons activés">Le ciel suit ton heure locale · musique et sons activés</small>
+  </div>
+</section>
+
+<style>
+#cas{position:fixed;inset:0;z-index:20;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,460px);background:radial-gradient(ellipse at 32% 70%,rgba(98,224,74,.16),transparent 45%),rgba(4,10,28,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+#casStage{position:relative;display:grid;place-items:center;overflow:hidden;min-height:0}
+#casCv{width:100%;height:100%;max-width:620px;display:block}
+#casStage .lbl{position:absolute;left:24px;top:20px}
+#casStage .lbl h2{margin:0;font-size:clamp(26px,3.4vw,40px);line-height:1.05}
+#casStage .lbl p{margin:4px 0 0;color:var(--mute)}
+.spin{position:absolute;bottom:24px;display:flex;gap:10px}
+#casPanel{margin:16px;background:var(--glass);border:1px solid var(--line);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.plate{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:16px;padding:6px 6px 6px 14px}
+.plate label{font-weight:800;font-size:13px;color:var(--mute);white-space:nowrap}
+#nick{flex:1;font:700 20px Fredoka,Nunito,sans-serif;padding:8px 10px;border:0;border-radius:12px;background:rgba(0,0,0,.25);color:#fff}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tabs button{border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:14px;padding:8px 4px;font-weight:800;font-size:13px;display:grid;justify-items:center;gap:2px}
+.tabs button[aria-selected=true]{background:var(--green);color:#0b3a12;border-color:transparent}
+.tabs svg{width:22px;height:22px}
+.sec h4{margin:6px 0 8px;font-size:14px;color:var(--mute)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.tiles button{border:2px solid transparent;background:rgba(255,255,255,.06);border-radius:16px;padding:4px;display:grid;justify-items:center;font-size:12px;font-weight:800;color:var(--mute)}
+.tiles button img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:radial-gradient(circle at 50% 40%,#3a5f9a,#142a52)}
+.tiles button[aria-pressed=true]{border-color:var(--green);color:#fff}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.3)}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--green);transform:scale(1.12)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding:8px 0 2px;position:sticky;bottom:-18px;background:linear-gradient(transparent,rgba(10,20,46,.96) 30%)}
+.acts .play{margin:0;flex:1;padding:14px 20px;font-size:19px}
+.ghost{border:1px solid var(--line);background:rgba(255,255,255,.08);border-radius:999px;padding:12px 18px;font-weight:800}
+#cas small{color:var(--mute);font-size:12.5px}
+
+/* créateur façon Sims 4 */
+#cas{grid-template-columns:minmax(330px,430px) minmax(0,1fr)!important;background:radial-gradient(ellipse at 62% 38%,rgba(255,255,255,.28),transparent 42%),linear-gradient(115deg,#1d4f9c 0%,#2a72c0 38%,#2f9fb4 70%,#45c3a0 100%)!important;backdrop-filter:none!important}
+#casPanel{order:-1;background:rgba(240,246,255,.9)!important;border:1px solid rgba(255,255,255,.9)!important;color:#173a6b;box-shadow:0 20px 50px rgba(10,40,90,.35)}
+#casPanel .sec h4,#casPanel .traits h4{color:#2a5aa0!important;text-transform:uppercase;letter-spacing:.06em;font-size:12.5px}
+#cas small{color:#4a6a95!important}
+.plate{background:#fff!important;border:0!important;border-radius:999px!important;padding:4px 6px 4px 6px!important;box-shadow:0 4px 14px rgba(20,60,120,.18)}
+.plate label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.plate .plumb{width:30px;height:30px;flex:none;background:linear-gradient(135deg,#9cf26a,#2fae3a);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+#nick{background:transparent!important;color:#173a6b!important;font-size:18px!important;text-transform:uppercase;letter-spacing:.04em}
+#nick::placeholder{color:#7f9cc4;text-transform:none;letter-spacing:0}
+.traits{display:grid;gap:8px}
+.hexes{position:relative;height:92px}
+.hx{position:absolute;width:46px;height:52px;display:grid;place-items:center;font:700 20px Fredoka,Nunito,sans-serif;color:#fff;background:linear-gradient(160deg,#6aa8ff,#2a64c4);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);box-shadow:0 0 0 2px #fff inset}
+.hx.big{width:70px;height:80px;left:0;top:6px;font-size:26px;background:linear-gradient(160deg,#ffe27a,#e8a21a)}
+#hx0{left:78px;top:0}#hx1{left:128px;top:26px}#hx2{left:178px;top:0}.hx.set{background:linear-gradient(160deg,#9cf26a,#2fae3a)}
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tgrid button{border:2px solid transparent;border-radius:12px;background:linear-gradient(#ffffff,#dfe9f7);box-shadow:0 2px 0 #b9cbe4;padding:6px 2px 5px;display:grid;justify-items:center;gap:2px;font:700 11.5px Nunito,sans-serif;color:#28508a}
+.tgrid button b{font-size:22px;line-height:1}.tgrid button[aria-pressed=true]{border-color:#2fae3a;background:linear-gradient(#f2ffe9,#cdeebf)}
+#casPanel .tabs button{background:linear-gradient(#ffffff,#dfe9f7)!important;border:0!important;color:#28508a!important;box-shadow:0 2px 0 #b9cbe4}
+#casPanel .tabs button[aria-selected=true]{background:linear-gradient(#6aa8ff,#2a64c4)!important;color:#fff!important}
+#casPanel .tiles button{background:#fff!important;color:#28508a!important;box-shadow:0 2px 0 #b9cbe4}#casPanel .tiles button[aria-pressed=true]{border-color:#2fae3a!important}
+#casPanel .tiles button img{background:radial-gradient(circle at 50% 40%,#8ec5ff,#2a64c4)!important}
+#casPanel .acts{background:none!important;position:static!important}
+#casPanel .ghost{background:#fff;color:#28508a;border:0;box-shadow:0 2px 0 #b9cbe4}
+#casPanel .play{background:linear-gradient(#7fe05a,#2fae3a)!important;color:#fff!important;border-radius:999px;box-shadow:0 4px 0 #1f7a28,0 10px 24px rgba(30,120,40,.35)}
+#casStage .lbl h2{color:#fff;text-shadow:0 3px 14px rgba(0,40,90,.4)}#casStage .lbl p{color:#e4f0ff!important}
+.spin{gap:min(26vw,220px)!important}.spin .rb{width:64px!important;height:64px!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#fff;filter:drop-shadow(0 3px 6px rgba(0,30,80,.45))}.spin .rb svg{width:56px;height:56px}
+@media(max-width:820px){#cas{grid-template-columns:1fr!important;grid-template-rows:40vh 1fr}#casPanel{order:0}.hexes{height:70px;transform:scale(.8);transform-origin:left top}.spin .rb{width:52px!important;height:52px!important}.spin .rb svg{width:44px;height:44px}}
+
+@media(max-width:820px){#cas{grid-template-columns:1fr;grid-template-rows:38vh 1fr}#casPanel{margin:0 10px 10px}#casStage .lbl{left:14px;top:10px}#casStage .lbl p{display:none}.spin{bottom:6px}}
+</style>
+<section id="cas" class="hide" aria-label="Créer ton avatar">
+  <div id="casStage">
+    <canvas id="casCv" width="560" height="640"></canvas>
+    <div class="lbl"><h2 class="disp" data-t="Crée ton avatar">Crée ton avatar</h2><p data-t="Il te représentera dans le quartier.">Il te représentera dans le quartier.</p></div>
+    <div class="spin"><button class="rb" id="spL" aria-label="Tourner l'avatar à gauche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button><button class="rb" id="spR" aria-label="Tourner l'avatar à droite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg></button></div>
+  </div>
+  <div id="casPanel">
+    <div class="plate"><i class="plumb" aria-hidden="true"></i><label for="nick" data-t="Bonjour, je m’appelle…">Bonjour, je m’appelle…</label><input id="nick" maxlength="18" autocomplete="off" placeholder="Ton prénom" data-tp="Ton prénom"></div>
+    <div class="traits"><div class="hexes" aria-hidden="true"><span class="hx big" id="hxA">◆</span><span class="hx" id="hx0">?</span><span class="hx" id="hx1">?</span><span class="hx" id="hx2">?</span></div>
+      <h4 data-t="Sélectionner des traits">Sélectionner des traits</h4><div class="tgrid" id="tGrid" role="group" aria-label="Traits"></div></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="peau"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="9" r="5"/><path d="M3 21a9 7 0 0 1 18 0z"/></svg><span data-t="Visage">Visage</span></button>
+      <button role="tab" aria-selected="false" data-tab="cheveux"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c-5 0-8 3.5-8 8v7h3v-6c0-2 2-4 5-4s5 2 5 4v6h3v-7c0-4.5-3-8-8-8z"/></svg><span data-t="Coiffure">Coiffure</span></button>
+      <button role="tab" aria-selected="false" data-tab="tenue"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 3l-5 3 2 5 3-1v11h8V10l3 1 2-5-5-3c-1 2-2.5 3-4 3S9 5 8 3z"/></svg><span data-t="Tenue">Tenue</span></button>
+    </div>
+    <div class="sec" data-pane="peau"><h4 data-t="Silhouette">Silhouette</h4><div class="tiles" id="tBody"></div><h4 data-t="Teint">Teint</h4><div class="sw" id="sSkin"></div></div>
+    <div class="sec hide" data-pane="cheveux"><h4 data-t="Coupe">Coupe</h4><div class="tiles" id="tHair"></div><h4 data-t="Couleur">Couleur</h4><div class="sw" id="sHairC"></div></div>
+    <div class="sec hide" data-pane="tenue"><h4 data-t="Style">Style</h4><div class="tiles" id="tOut"></div><h4 data-t="Couleur du haut">Couleur du haut</h4><div class="sw" id="sTop"></div><h4 data-t="Couleur du bas">Couleur du bas</h4><div class="sw" id="sBot"></div></div>
+    <small data-t="Ton prénom et ton avatar sont visibles par les autres visiteurs connectés.">Ton prénom et ton avatar sont visibles par les autres visiteurs connectés.</small>
+    <div class="acts"><button class="ghost" id="rnd" data-t="Au hasard">Au hasard</button><button class="play" id="enter" data-t="Entrer dans le quartier">Entrer dans le quartier</button></div>
+  </div>
+</section>
+
+<style>
+#lot{position:fixed;inset:0;z-index:15;display:grid;place-items:center;padding:14px;background:rgba(2,8,24,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#lot .win{--ac:#62e04a;width:min(1040px,100%);max-height:calc(100% - 8px);display:flex;flex-direction:column;background:linear-gradient(#0f1c40,#0a132e);border:1px solid color-mix(in srgb,var(--ac) 55%,transparent);border-radius:26px;box-shadow:0 30px 90px rgba(0,0,0,.6),0 0 70px -20px var(--ac);overflow:hidden;animation:pop .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{transform:translateY(30px) scale(.96);opacity:0}}
+#lotScroll{overflow:auto}
+.hero{position:relative;min-height:clamp(170px,30vh,280px);display:flex;align-items:flex-end;padding:22px 24px;background:var(--img,none) center 30%/cover,radial-gradient(circle at 20% 20%,color-mix(in srgb,var(--ac) 70%,#000),#0a132e 70%)}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,19,46,.05),rgba(10,19,46,.35) 50%,#0f1c40)}
+.hero>div{position:relative}
+.hero h2{margin:0;font-size:clamp(30px,5vw,52px);line-height:1.02;text-shadow:0 4px 20px rgba(0,0,0,.6)}
+.hero p{margin:6px 0 0;font-weight:800;color:var(--ac);text-shadow:0 2px 8px rgba(0,0,0,.7)}
+#lotX{position:absolute;right:14px;top:14px;z-index:2;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.45);font-size:20px;font-weight:900;backdrop-filter:blur(6px)}
+#lotBody{padding:6px 20px 24px;display:grid;gap:16px}
+#lot h3{margin:0 0 8px;font:700 22px/1.15 Fredoka,Nunito,sans-serif;color:var(--ac)}
+#lot p{margin:0 0 8px;max-width:70ch}
+#lot ul{margin:4px 0 0;padding-left:20px}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:16px 18px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips span{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:2px 11px;font-size:14px;font-weight:700}
+.meta{color:var(--mute);font-size:14px;font-weight:700}
+.job{position:relative;display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;padding:12px 0 12px 22px;border-left:2px solid rgba(255,255,255,.12);margin-left:6px}
+.job::before{content:"";position:absolute;left:-8px;top:17px;width:14px;height:14px;border-radius:50%;background:var(--ac);box-shadow:0 0 14px var(--ac)}
+.job .yr{font-weight:900;color:#fff;font-size:15px}
+.lvl{display:inline-block;background:var(--ac);color:#0a132e;font-weight:900;font-size:12px;border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:3px}
+.gal{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.gal>*{flex:none;scroll-snap-align:start;margin:0}
+.gal img{height:250px;width:auto;border-radius:16px;display:block;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.gal figcaption{font-size:13px;color:var(--mute);font-weight:700;margin-top:6px;max-width:330px}
+.gal figcaption b{color:#fff}
+#t-trophees-dummy{}
+.trophy .gal figure{background:linear-gradient(160deg,rgba(255,207,74,.18),rgba(255,255,255,.03));border:1px solid rgba(255,207,74,.45);border-radius:20px;padding:10px}
+.shot{width:100%;border-radius:16px;display:block}
+video{width:100%;border-radius:16px;background:#000;display:block}
+.pf{display:flex;gap:16px;align-items:center}
+.pf img{width:120px;height:120px;border-radius:50%;object-fit:cover;background:#1c3f7a;border:3px solid var(--ac);box-shadow:0 0 24px var(--ac);flex:none}
+.lang{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 10px;align-items:center;font-weight:700}
+.dots{display:flex;gap:5px}.dots i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.15)}.dots i.on{background:var(--ac);box-shadow:0 0 8px var(--ac)}
+.copy{border:0;border-radius:999px;padding:6px 14px;background:var(--ac);color:#0a132e;font-weight:900;font-size:14px}
+.kings{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.kings div{background:rgba(255,255,255,.05);border-radius:14px;padding:10px 12px;border-left:5px solid var(--k)}
+.kings b{display:block}.kings span{font-size:13px;color:var(--mute);font-weight:700}
+.skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.skill .ill{width:100%;height:auto;display:block;margin-bottom:10px;border-radius:14px}
+.btn{border:0;border-radius:999px;padding:12px 24px;font:700 18px Fredoka,Nunito,sans-serif;background:linear-gradient(#8cf06f,#3fbf2a);color:#0b3a12;box-shadow:0 4px 0 #2a8a19}
+@media(max-width:720px){.two{grid-template-columns:1fr}.job{grid-template-columns:1fr;gap:2px}.gal img{height:190px}.pf img{width:84px;height:84px}#lotBody{padding:4px 12px 18px}}
+</style>
+<div id="lot" class="hide" role="dialog" aria-modal="true" aria-labelledby="lotT">
+  <div class="win" id="lotWin">
+    <button id="lotX" aria-label="Fermer">✕</button>
+    <div id="lotScroll">
+      <div class="hero" id="lotHero"><div><h2 id="lotT" class="disp">Lot</h2><p id="lotS"></p></div></div>
+      <div id="lotBody"></div>
+    </div>
+  </div>
+</div>
+
+<template id="t-maison">
+  <div class="card pf"><img src="img/portrait.png" alt="Portrait de Mohamed Diakhaby"><div><h3>Mohamed Diakhaby</h3><p class="meta">Ingénieur en informatique de gestion · Entrepreneur, directeur général de VitalLink Technologie · Formateur et responsable pédagogique chez Digirise · Développeur de jeux vidéo · Auteur · DJ</p></div></div>
+  <div class="card"><h3>À propos</h3><p><b>Je sais faire plusieurs choses et j’évolue dans plusieurs domaines à la fois</b> : l’informatique, l’entrepreneuriat, la formation, la création de jeux vidéo, l’écriture, le design et la musique. Entrepreneur, je dirige VitalLink Technologie, et je suis également <b>formateur et responsable pédagogique chez Digirise</b>.</p><p>Ingénieur en informatique de gestion polyvalent, je conçois et déploie des solutions logicielles, visuelles et commerciales adaptées aux besoins des entreprises. Mon profil hybride me permet d’intervenir aussi bien sur des projets techniques que stratégiques, avec une forte sensibilité aux réalités locales.</p><p>Cette année, j’ai aussi sorti deux jeux vidéo — <b>Runaway</b> et <b>The Legend of Momo</b> — et un roman illustré, <b>Les Cinq Royaumes</b>.</p><p>J’ai été président de la communauté guinéenne de Fès, je suis membre du club Artnime et il m’arrive d’être DJ. Mes distinctions sont exposées à la Salle des trophées.</p></div>
+  <div class="two">
+    <div class="card"><h3>Traits</h3><div class="chips"><span>Basket-ball</span><span>Jeux vidéo</span><span>Manga</span><span>Musique</span><span>Danse</span><span>Gym</span><span>Infographie</span><span>Animation</span><span>Cuisine</span><span>DJ</span></div></div>
+    <div class="card"><h3>Langues</h3><div class="lang">
+      <span>Français</span><span class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span>
+      <span>Anglais</span><span class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>
+      <span>Japonais</span><span class="dots"><i class="on"></i><i class="on"></i><i></i><i></i></span>
+    </div><p class="meta" style="margin-top:8px">Aussi : poular, soussou, malinké, darija</p></div>
+  </div>
+  <div class="card"><h3>Boîte aux lettres</h3>
+    <p><b>E-mail :</b> <a href="mailto:mohameddiakhaby88@gmail.com">mohameddiakhaby88@gmail.com</a> <button class="copy" data-copy="mohameddiakhaby88@gmail.com">Copier</button></p>
+    <p><b>Téléphone :</b> +224 623 26 55 45</p>
+    <p><b>WhatsApp :</b> <a href="https://wa.me/212631261234" target="_blank" rel="noopener">+212 631 26 12 34</a></p>
+    <p><b>Adresse :</b> Lambandji, Conakry (Guinée)</p>
+  </div>
+  <div class="card two" style="align-items:center"><img class="cvimg" src="img/cv.jpg" alt="Aperçu du CV de Mohamed Diakhaby"><div><h3>Mon CV</h3><p>Toutes mes expériences, formations et compétences sur une page.</p><p><a class="btn" style="display:inline-block;text-decoration:none" href="docs/CV_Mohamed_Diakhaby.pdf" target="_blank" rel="noopener">Ouvrir le CV en PDF</a></p></div></div>
+</template>
+
+<template id="t-bureau">
+  <div class="card"><h3>Carrière</h3><p class="meta">Du stage au poste de directeur général : chaque étage de la tour est une étape.</p>
+    <div class="job"><div class="yr">2025 → auj.</div><div><b>Directeur général</b><span class="lvl">Poste actuel</span><div class="meta">VitalLink Technologie SAS · Conakry, Guinée</div></div></div>
+    <div class="job"><div class="yr">Actuellement</div><div><b>Formateur et responsable pédagogique</b><span class="lvl">Poste actuel</span><div class="meta">Digirise</div></div></div>
+    <div class="job"><div class="yr">2024 → auj.</div><div><b>Responsable développement commercial, visuel et informatique</b><div class="meta">New Guinea Development SAS · Conakry, Guinée</div><ul><li>Gestion des demandes clients et élaboration de devis</li><li>Conception de supports visuels (catalogues, présentations)</li><li>Développement d’outils informatiques de suivi et de gestion</li><li>Appui à la stratégie commerciale pour le lancement de véhicules</li></ul></div></div>
+    <div class="job"><div class="yr">Janv.–mars 2025</div><div><b>Formateur</b><div class="meta">Expertiing Consulting SARL · Lambanyi</div><ul><li>Animation de formations sur les effets visuels et le compositing</li><li>Encadrement des apprenants sur After Effects et Premiere</li></ul></div></div>
+    <div class="job"><div class="yr">2022 – 2024</div><div><b>Conseiller client sur le digital</b><div class="meta">Concentrix · Fès, Maroc</div><ul><li>Résolution de problèmes techniques et accompagnement utilisateur</li><li>Maîtrise des outils de support client et communication professionnelle</li></ul></div></div>
+    <div class="job"><div class="yr">2021 – 2022</div><div><b>Projet de fin d’études</b><div class="meta">EPSIEL · Fès</div><ul><li>Création d’un jeu de survie 3D sous Unreal Engine 4 (logique avec Blueprints)</li></ul></div></div>
+    <div class="job"><div class="yr">2020 – 2021</div><div><b>Stagiaire développeur web, mobile et desktop</b><div class="meta">XML Consulting · Fès</div><ul><li>Participation au développement d’applications multiplateformes</li><li>Conception d’interfaces et optimisation des performances</li></ul></div></div>
+  </div>
+  <div class="card"><h3>Au travail</h3><div class="gal"><figure><img src="img/ph-19.jpg" alt="Mohamed Diakhaby à son bureau devant un ordinateur portable"><figcaption>Au bureau</figcaption></figure><figure><img src="img/ph-16.jpg" alt="Poignée de main dans un bureau"><figcaption>Rencontre professionnelle</figcaption></figure><figure><img src="img/ngd-camion.jpg" alt="Devant un camion New Guinea Development"><figcaption>Sur le terrain avec New Guinea Development</figcaption></figure><figure><img src="img/ph-12.jpg" alt="Trois personnes devant une voiture jaune"><figcaption>Avec l’équipe</figcaption></figure><figure><img src="img/ph-09.jpg" alt="Mohamed Diakhaby en costume"><figcaption>En rendez-vous</figcaption></figure></div></div>
+</template>
+
+<template id="t-ecole">
+  <div class="card"><h3>Diplômes</h3>
+    <div class="job"><div class="yr">2020 – 2022</div><div><b>Master en informatique de gestion</b><span class="lvl">Mention Très bien</span><div class="meta">EPSIEL · Fès — Bac+5, informatique appliquée à la gestion</div></div></div>
+    <div class="job"><div class="yr">2017 – 2020</div><div><b>Licence en informatique de gestion</b><span class="lvl">Mention Très bien</span><div class="meta">EPSIEL · Fès — Bac+3, informatique appliquée à la gestion</div></div></div>
+    <div class="job"><div class="yr">2015 – 2016</div><div><b>Baccalauréat — Sciences mathématiques</b><div class="meta">Complexe scolaire de Lambanyi · Conakry</div></div></div>
+  </div>
+  <div class="card"><h3>Diplômes</h3><div class="gal"><figure><img src="img/att/att-09.jpg" alt="Diplôme EPSIEL Bac+5, 2022"><figcaption><b>Diplôme EPSIEL, Bac+5</b> · juin 2022</figcaption></figure><figure><img src="img/att/att-11.jpg" alt="Diplôme EPSIEL Bac+3, 2020"><figcaption><b>Diplôme EPSIEL, Bac+3</b> · juin 2020</figcaption></figure><figure><img src="img/att/att-08.jpg" alt="Diplôme de bachelier, 2016"><figcaption><b>Baccalauréat</b> · Sciences mathématiques, 2016</figcaption></figure></div><p class="meta" style="margin-top:6px">Les informations personnelles (date de naissance, numéros) sont floutées.</p></div>
+  <div class="card"><h3>Certifications</h3><div class="gal"><figure><img src="img/att/att-03.jpg" alt="Attestation Cisco Introduction to Cybersecurity"><figcaption><b>Cisco Networking Academy</b> · Introduction to Cybersecurity, 2022</figcaption></figure><figure><img src="img/att/att-12.jpg" alt="Certificat bootcamp Ionic, Vyconsulting"><figcaption><b>Vyconsulting</b> · Bootcamp développement mobile avec Ionic</figcaption></figure><figure><img src="img/att/att-07.jpg" alt="Attestation d'anglais Harvest Technologies"><figcaption><b>Harvest Technologies</b> · Formation en anglais, 2022</figcaption></figure></div></div>
+  <div class="card"><h3>Remise des diplômes</h3><div class="gal"><figure><img src="img/ph-03.jpg" alt="Mohamed Diakhaby reçoit son diplôme lors de la cérémonie de l'EPSIEL"><figcaption>Cérémonie de remise des diplômes, EPSIEL</figcaption></figure><figure><img src="img/ph-02.jpg" alt="Photo de groupe de la promotion à l'EPSIEL"><figcaption>La promotion</figcaption></figure></div></div>
+</template>
+
+<template id="t-competences">
+  <div class="skills"><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration : Développement"><rect width="160" height="100" rx="14" fill="#1c6fd6"/><rect x="30" y="18" width="100" height="58" rx="6" fill="#0f1a33"/><rect x="36" y="24" width="88" height="46" rx="3" fill="#13254a"/><path d="M52 40l-8 7 8 7M108 40l8 7-8 7" stroke="#5ff2ff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 36l-8 22" stroke="#ffd23f" stroke-width="4" stroke-linecap="round"/><rect x="20" y="76" width="120" height="8" rx="4" fill="#c9d6ea"/><rect x="64" y="76" width="32" height="4" rx="2" fill="#9aa5b1"/></svg><h3>Développement</h3><div class="chips"><span>Java</span><span>Python</span><span>JavaScript</span><span>HTML/CSS</span><span>PHP</span><span>Ionic</span><span>Bootstrap</span><span>Web, mobile, desktop</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration : Conception de jeux vidéo"><rect width="160" height="100" rx="14" fill="#17a2a2"/><path d="M38 44h84a18 18 0 0 1 0 36c-8 0-12-6-18-10H56c-6 4-10 10-18 10a18 18 0 0 1 0-36z" fill="#20242c"/><rect x="44" y="57" width="20" height="6" rx="2" fill="#5fd93c"/><rect x="51" y="50" width="6" height="20" rx="2" fill="#5fd93c"/><circle cx="108" cy="54" r="5" fill="#e5484d"/><circle cx="118" cy="64" r="5" fill="#ffd23f"/><circle cx="98" cy="64" r="5" fill="#1c6fd6"/><path d="M80 12l18 10v20l-18 10-18-10V22z" fill="#8a4fff"/><path d="M80 32l18-10M80 32L62 22M80 32v20" stroke="#c9b6ff" stroke-width="2"/></svg><h3>Conception de jeux vidéo</h3><div class="chips"><span>Unreal Engine</span><span>Blueprints</span><span>Gameplay</span><span>Logique de jeu</span><span>Prototypes 3D</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration : Design et multimédia"><rect width="160" height="100" rx="14" fill="#ff8a3d"/><path d="M60 20c-24 0-40 16-40 34 0 14 10 24 24 24 8 0 8-8 14-8s10 8 18 4c14-6 24-18 24-30 0-14-16-24-40-24z" fill="#fff4d6"/><circle cx="42" cy="44" r="6" fill="#e5484d"/><circle cx="58" cy="32" r="6" fill="#ffd23f"/><circle cx="78" cy="34" r="6" fill="#5fd93c"/><circle cx="88" cy="50" r="6" fill="#1c6fd6"/><rect x="104" y="30" width="40" height="52" rx="4" fill="#20242c"/><path d="M118 46v20l16-10z" fill="#fff"/><g fill="#fff"><rect x="107" y="33" width="4" height="4"/><rect x="107" y="73" width="4" height="4"/><rect x="137" y="33" width="4" height="4"/><rect x="137" y="73" width="4" height="4"/></g></svg><h3>Design et multimédia</h3><div class="chips"><span>Photoshop</span><span>After Effects</span><span>Premiere Pro</span><span>Lightroom</span><span>Canva</span><span>Audacity</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration : Communication digitale"><rect width="160" height="100" rx="14" fill="#d94fa3"/><rect x="58" y="12" width="44" height="78" rx="8" fill="#20242c"/><rect x="62" y="20" width="36" height="62" rx="3" fill="#eaf2fd"/><rect x="66" y="26" width="24" height="10" rx="5" fill="#1c6fd6"/><rect x="70" y="40" width="24" height="10" rx="5" fill="#5fd93c"/><rect x="66" y="54" width="20" height="10" rx="5" fill="#1c6fd6"/><path d="M122 30c-6-8-18-2-12 8l12 12 12-12c6-10-6-16-12-8z" fill="#e5484d"/><circle cx="34" cy="40" r="10" fill="#ffd23f"/><path d="M28 64h18v14H28z" fill="#fff" opacity=".7"/></svg><h3>Communication digitale</h3><div class="chips"><span>Création de contenus</span><span>Réseaux sociaux</span><span>Supports digitaux</span><span>Valorisation de projets</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration : Gestion de projets"><rect width="160" height="100" rx="14" fill="#34495e"/><rect x="20" y="16" width="120" height="70" rx="8" fill="#fff"/><g fill="#c9d6ea"><rect x="26" y="22" width="34" height="58" rx="4"/><rect x="63" y="22" width="34" height="58" rx="4"/><rect x="100" y="22" width="34" height="58" rx="4"/></g><rect x="30" y="28" width="26" height="12" rx="3" fill="#ffd23f"/><rect x="30" y="44" width="26" height="12" rx="3" fill="#ff8a3d"/><rect x="67" y="28" width="26" height="12" rx="3" fill="#1c6fd6"/><rect x="104" y="28" width="26" height="12" rx="3" fill="#5fd93c"/><rect x="104" y="44" width="26" height="12" rx="3" fill="#5fd93c"/><rect x="104" y="60" width="26" height="12" rx="3" fill="#5fd93c"/></svg><h3>Gestion de projets</h3><div class="chips"><span>Agile</span><span>Scrum</span><span>Planification</span><span>Coordination d’équipes</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration : Prise de parole"><rect width="160" height="100" rx="14" fill="#8a4fff"/><rect x="70" y="16" width="20" height="36" rx="10" fill="#20242c"/><path d="M62 40a18 18 0 0 0 36 0" stroke="#20242c" stroke-width="4" fill="none"/><path d="M80 58v18M66 80h28" stroke="#20242c" stroke-width="4" stroke-linecap="round"/><path d="M108 26c6 6 6 18 0 24M116 20c10 10 10 26 0 36M52 26c-6 6-6 18 0 24M44 20c-10 10-10 26 0 36" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg><h3>Prise de parole</h3><div class="chips"><span>Prise de parole en public</span><span>Présentations commerciales</span><span>Animation de réunions</span><span>Formations</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration : Développement commercial B2B"><rect width="160" height="100" rx="14" fill="#2b9a5a"/><path d="M24 82h112" stroke="#fff" stroke-width="3"/><g fill="#fff"><rect x="34" y="60" width="16" height="22" rx="3"/><rect x="58" y="48" width="16" height="34" rx="3"/><rect x="82" y="38" width="16" height="44" rx="3"/><rect x="106" y="24" width="16" height="58" rx="3"/></g><path d="M30 54l30-14 24 8 40-30" stroke="#ffd23f" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M116 16l10 2-4 10" stroke="#ffd23f" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>Développement commercial B2B</h3><div class="chips"><span>Prospection</span><span>Relation client</span><span>Négociation</span><span>Suivi des prospects</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration : Gestion administrative"><rect width="160" height="100" rx="14" fill="#b33a2a"/><rect x="46" y="12" width="60" height="76" rx="6" fill="#fff"/><rect x="38" y="20" width="60" height="76" rx="6" fill="#fff" stroke="#c9d6ea" stroke-width="2"/><g fill="#c9d6ea"><rect x="46" y="32" width="40" height="5" rx="2"/><rect x="46" y="44" width="44" height="5" rx="2"/><rect x="46" y="56" width="32" height="5" rx="2"/></g><circle cx="82" cy="78" r="11" fill="none" stroke="#e5484d" stroke-width="4"/><path d="M76 78l4 4 8-8" stroke="#e5484d" stroke-width="3" fill="none"/><rect x="108" y="40" width="34" height="24" rx="3" fill="#ffd23f"/><path d="M108 42l17 12 17-12" stroke="#b38a00" stroke-width="2" fill="none"/></svg><h3>Gestion administrative</h3><div class="chips"><span>Devis</span><span>Bons de commande</span><span>Facturation</span><span>Courriers et mails</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration : Bureautique"><rect width="160" height="100" rx="14" fill="#ffb84d"/><rect x="22" y="18" width="70" height="60" rx="5" fill="#fff"/><g stroke="#c9d6ea" stroke-width="2"><path d="M22 33h70M22 48h70M22 63h70M45 18v60M68 18v60"/></g><rect x="22" y="18" width="70" height="15" rx="5" fill="#2b9a5a"/><rect x="98" y="30" width="42" height="54" rx="5" fill="#fff"/><rect x="98" y="30" width="42" height="12" rx="5" fill="#1c6fd6"/><g fill="#c9d6ea"><rect x="104" y="48" width="30" height="4" rx="2"/><rect x="104" y="56" width="26" height="4" rx="2"/><rect x="104" y="64" width="30" height="4" rx="2"/></g></svg><h3>Bureautique</h3><div class="chips"><span>Word</span><span>Excel</span><span>PowerPoint</span><span>Google Workspace</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration : Systèmes"><rect width="160" height="100" rx="14" fill="#5c6b85"/><rect x="24" y="18" width="112" height="66" rx="8" fill="#0b1530"/><rect x="24" y="18" width="112" height="14" rx="8" fill="#20304f"/><g><circle cx="34" cy="25" r="3" fill="#e5484d"/><circle cx="44" cy="25" r="3" fill="#ffd23f"/><circle cx="54" cy="25" r="3" fill="#5fd93c"/></g><path d="M36 46l10 7-10 7" stroke="#5fd93c" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="52" y="58" width="24" height="4" rx="2" fill="#5fd93c"/><rect x="36" y="68" width="60" height="4" rx="2" fill="#5f7aa8"/></svg><h3>Systèmes</h3><div class="chips"><span>Linux</span><span>Windows</span><span>macOS</span></div></div></div>
+</template>
+
+<template id="t-studio">
+  <div class="card"><h3>The Legend of Momo <span class="lvl">2026</span></h3><p>Mon deuxième jeu : une aventure en monde ouvert à la troisième personne, avec quêtes, inventaire, carte du monde, village, mini-carte et réglages graphiques jusqu’en qualité cinématique.</p>
+    <video controls preload="metadata" playsinline poster="img/momo-5.jpg" src="vid/legend-of-momo.mp4"></video>
+    <div class="gal" style="margin-top:12px"><figure><img src="img/momo-150.jpg" alt="Le héros dans un paysage ouvert avec mini-carte"><figcaption>Exploration en monde ouvert</figcaption></figure><figure><img src="img/momo-5.jpg" alt="Menu principal de The Legend of Momo"><figcaption>Menu principal : quêtes, inventaire, carte, village</figcaption></figure><figure><img src="img/momo-90.jpg" alt="Fenêtre de dialogue du chef du village"><figcaption>Dialogue avec le chef du village</figcaption></figure><figure><img src="img/momo-40.jpg" alt="Écran des réglages graphiques"><figcaption>Réglages graphiques</figcaption></figure></div>
+  </div>
+  <div class="card"><h3>Runaway <span class="lvl">Mon premier jeu</span></h3><p>Mon tout premier jeu, en 3D à la troisième personne : couloirs de donjon, forêt brumeuse, objectifs à l’écran et menu d’options complet (vidéo, audio, contrôles).</p>
+    <div class="gal"><figure><img src="img/runaway-donjon.jpg" alt="Personnage dans un couloir de donjon éclairé par des torches"><figcaption>Le donjon</figcaption></figure><figure><img src="img/runaway-foret.jpg" alt="Personnage face à des maisons en bois dans une forêt"><figcaption>La forêt</figcaption></figure><figure><img src="img/runaway-menu.jpg" alt="Menu d'options vidéo, audio et contrôles"><figcaption>Le menu d’options</figcaption></figure><figure><img src="img/runaway-donjon2.jpg" alt="Le donjon en haute résolution"><figcaption>La porte du donjon</figcaption></figure></div>
+    <div class="two" style="margin-top:12px;align-items:center"><video controls preload="metadata" playsinline poster="img/runaway-editeur.jpg" src="vid/runaway-dev.mp4" style="max-height:440px;object-fit:contain"></video><p class="meta">Dans les coulisses : le jeu en cours de développement dans l’éditeur.</p></div>
+  </div>
+</template>
+
+<template id="t-biblio">
+  <div class="two" style="align-items:start">
+    <img class="shot" src="img/livre-couverture.jpg" alt="Couverture du roman Les Cinq Royaumes" style="max-width:340px;margin:auto">
+    <div class="card"><p class="meta">Le Cycle des Hybrides · roman de fantasy épique</p><h3>Les Cinq Royaumes — L’Éveil de Momo Diak</h3>
+      <p>Il est né sous une tempête qui fit trembler cinq trônes. Orphelin, élevé par un marchand sans fortune, Momo Diak ignore que son corps abrite ce que même les rois n’ont jamais osé toucher : le Dragon, la Foudre, la Lumière, le Soleil et l’Ombre.</p>
+      <p>À l’Académie de la Croisée, il apprendra le Rūh, le souffle qui anime tous les êtres. Il connaîtra l’arène des Mondes, la trahison des couronnes, la guerre contre le Créateur Akram, et ce silence terrible qui monte des Abysses.</p>
+      <div class="chips"><span>282 pages</span><span>46 chapitres et un épilogue</span><span>46 illustrations en couleur</span><span>Édition illustrée intégrale</span></div>
+      <p style="margin-top:14px"><button class="btn" id="readBtn">Lire le livre en entier</button></p>
+    </div>
+  </div>
+  <div class="card"><h3>Les cinq royaumes</h3><div class="kings">
+    <div style="--k:#c8752a"><b>Royaume Bestial</b><span>Roi Brakkos · force : le Dragon</span></div>
+    <div style="--k:#f0b429"><b>Royaume Divin</b><span>Roi Susanoo · force : Amon Ra, le Soleil</span></div>
+    <div style="--k:#7d5cff"><b>Royaume Djinn</b><span>Sultan Sakhr · force : Barq, la Foudre</span></div>
+    <div style="--k:#7cc8ff"><b>Royaume Angélique</b><span>Roi Seraphael · force : Gabriel, la Lumière</span></div>
+    <div style="--k:#b0223a"><b>Royaume Démoniaque</b><span>Roi Malgorath · force : Azazel, l’Ombre</span></div>
+  </div></div>
+  <div class="card"><h3>Illustrations</h3><div class="gal" id="bookGal"></div></div>
+</template>
+
+<template id="t-cinema">
+  <div class="card"><h3>Salle de cinéma</h3><p>Installe-toi : au programme, mes propres créations. La bande-annonce de <b>The Legend of Momo</b> passe aussi en boucle sur l’écran géant de la façade.</p></div>
+  <div class="card"><h3>À l’affiche</h3>
+    <div class="cine"><figure><video controls preload="metadata" playsinline poster="img/momo-150.jpg" src="vid/legend-of-momo.mp4"></video><figcaption><b>The Legend of Momo</b> · bande-annonce de mon deuxième jeu</figcaption></figure>
+    <figure><video controls preload="metadata" playsinline poster="img/runaway-editeur.jpg" src="vid/runaway-dev.mp4"></video><figcaption><b>Runaway</b> · les coulisses de mon premier jeu</figcaption></figure>
+    <figure><video controls preload="metadata" playsinline poster="img/dj-poster.jpg" src="vid/dj.mp4"></video><figcaption><b>DJ set</b> · aux platines</figcaption></figure></div>
+    <p class="meta">La musique du quartier se met en pause pendant la séance.</p></div>
+</template>
+<template id="t-cinema-en">
+  <div class="card"><h3>Cinema</h3><p>Take a seat: tonight’s programme is my own work. The <b>The Legend of Momo</b> trailer also loops on the giant screen on the front of the building.</p></div>
+  <div class="card"><h3>Now showing</h3>
+    <div class="cine"><figure><video controls preload="metadata" playsinline poster="img/momo-150.jpg" src="vid/legend-of-momo.mp4"></video><figcaption><b>The Legend of Momo</b> · trailer of my second game</figcaption></figure>
+    <figure><video controls preload="metadata" playsinline poster="img/runaway-editeur.jpg" src="vid/runaway-dev.mp4"></video><figcaption><b>Runaway</b> · behind the scenes of my first game</figcaption></figure>
+    <figure><video controls preload="metadata" playsinline poster="img/dj-poster.jpg" src="vid/dj.mp4"></video><figcaption><b>DJ set</b> · on the decks</figcaption></figure></div>
+    <p class="meta">The neighbourhood music pauses during the screening.</p></div>
+</template>
+<style>.cine{display:grid;gap:14px}.cine figure{margin:0;background:#0b0a10;border-radius:14px;overflow:hidden}.cine video{width:100%;max-height:420px;display:block;background:#000;object-fit:contain}.cine figcaption{padding:9px 12px;font-size:14px;color:#e8e2f4}</style>
+<template id="t-galerie">
+  <div class="gal">
+    <figure><img src="img/discours.jpg" alt="Mohamed Diakhaby prenant la parole à un pupitre"><figcaption>Prise de parole</figcaption></figure>
+    <figure><img src="img/equipe.jpg" alt="Grande photo de groupe avec des équipes en tenue jaune"><figcaption>Avec les équipes</figcaption></figure>
+    <figure><img src="img/ngd-camion.jpg" alt="Devant un camion New Guinea Development"><figcaption>New Guinea Development</figcaption></figure>
+    <figure><img src="img/officiel.jpg" alt="Photo officielle en groupe"><figcaption>Rencontre officielle</figcaption></figure>
+    <figure><img src="img/ph-07.jpg" alt="Mohamed Diakhaby au pupitre, journée académique ASEGUIM Fès 2024"><figcaption>Journée académique ASEGUIM, Fès 2024</figcaption></figure>
+    <figure><img src="img/ph-15.jpg" alt="Mohamed Diakhaby parle au micro"><figcaption>Au micro</figcaption></figure>
+    <figure><img src="img/ph-01.jpg" alt="Deux personnes avec un certificat devant un écran"><figcaption>Lors d’un événement</figcaption></figure>
+    <figure><img src="img/ph-04.jpg" alt="Mohamed Diakhaby en costume avec deux hommes"><figcaption>Rencontre</figcaption></figure>
+    <figure><img src="img/ph-14.jpg" alt="Une salle d'événement avec des écrans"><figcaption>Événement</figcaption></figure>
+    <figure><img src="img/ph-11.jpg" alt="Mohamed Diakhaby en tenue jaune avec une tablette"><figcaption>Portrait</figcaption></figure>
+    <figure><img src="img/ph-10.jpg" alt="Mohamed Diakhaby en costume vert"><figcaption>Portrait</figcaption></figure>
+  </div>
+</template>
+
+<template id="t-scene">
+  <div class="card"><h3>Scène DJ</h3><p>Il m’arrive d’être DJ : musique et danse font partie de mes passions. Ce soir, c’est moi aux platines. Lance la fête : les habitants viennent danser et la mélodie accélère pendant une minute.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="dancePlay">Battle de danse</button><button class="btn" id="party" style="background:rgba(255,255,255,.12);color:#fff;box-shadow:none">Lancer la fête</button></div><video controls preload="metadata" playsinline poster="img/dj-poster.jpg" src="vid/dj.mp4" style="max-height:460px;object-fit:contain;margin-top:12px"></video><p class="meta" style="margin-top:6px">Aux platines.</p><p class="meta" style="margin-top:10px">Battle de danse : appuie sur les flèches (ou touche les colonnes) au moment où les notes arrivent en bas.</p></div>
+</template>
+
+<template id="t-trophees">
+  <div class="card"><h3>Engagement</h3>
+    <div class="job"><div class="yr">Fès, Maroc</div><div><b>Président de la communauté guinéenne de Fès</b><div class="meta">Représentation et accompagnement des étudiants et stagiaires guinéens</div></div></div>
+    <div class="job"><div class="yr">2021 – 2022</div><div><b>Secrétaire général du bureau exécutif régional de Fès</b><div class="meta">ASEGUIM — association des stagiaires, étudiants et élèves guinéens au Maroc</div></div></div>
+    <div class="job"><div class="yr">Club</div><div><b>Membre du club Artnime</b></div></div>
+    <div class="job"><div class="yr">Scène</div><div><b>DJ à l’occasion</b><div class="meta">Rendez-vous à la scène DJ du parc</div></div></div>
+  </div>
+  <div class="card trophy"><h3>Trophées</h3>
+    <div class="gal">
+      <figure><img src="img/gala-2025.jpg" alt="Mohamed Diakhaby recevant une distinction sur scène"><figcaption><b>2025 · Distinction au Gala des 50 entreprises les plus performantes</b><br>Guinea Company Forum · Noom Conakry, 6 décembre 2025</figcaption></figure>
+      <figure><img src="img/cesam-2023.jpg" alt="Trophée CESAM Prix du meilleur secrétaire général des communautés 2023"><figcaption><b>2023 · Prix du meilleur secrétaire général des communautés</b><br>CESAM, section Fès</figcaption></figure>
+      <figure><img src="img/aseguim-2019.jpg" alt="Attestation du 1er prix de projet innovant ASEGUIM 2019"><figcaption><b>2019 · 1er prix du concours Projet innovant</b><br>ASEGUIM — pour l’originalité et l’impact socio-culturel du projet</figcaption></figure>
+      <figure><img src="img/epsiel-programmation.jpg" alt="Attestation du concours de programmation EPSIEL"><figcaption><b>Concours de programmation</b><br>Bureau des étudiants de l’EPSIEL</figcaption></figure>
+    </div>
+  </div>
+  <div class="card trophy"><h3>Attestations et distinctions</h3><div class="gal">
+      <figure><img src="img/att/att-13.jpg" alt="Attestation de mérite et d'excellence CESAM Fès"><figcaption><b>Attestation de mérite et d’excellence</b><br>CESAM Fès</figcaption></figure>
+      <figure><img src="img/att/att-10.jpg" alt="Attestation d'honneur ASEGUIM"><figcaption><b>Attestation d’honneur</b><br>ASEGUIM, mandat 2021 – 2022</figcaption></figure>
+      <figure><img src="img/att/att-02.jpg" alt="Certificat de remerciement en arabe"><figcaption><b>Certificat de remerciement</b><br>Première rencontre de l’art et du patrimoine culturel, Sefrou, 2022</figcaption></figure>
+      <figure><img src="img/att/att-05.jpg" alt="Attestation d'honneur EPSIEL 2017-2018"><figcaption><b>Attestation d’honneur</b><br>EPSIEL, 2017 – 2018</figcaption></figure>
+      <figure><img src="img/att/att-01.jpg" alt="Attestation d'honneur EPSIEL 2018-2019"><figcaption><b>Attestation d’honneur</b><br>EPSIEL, 2018 – 2019</figcaption></figure>
+      <figure><img src="img/att/att-06.jpg" alt="Certificat de participation journée sportive CESAM"><figcaption><b>Journée sportive interuniversitaire</b><br>CESAM Fès, 2019</figcaption></figure>
+  </div></div>
+  <div class="card"><h3>En images</h3><div class="gal"><figure><img src="img/ph-08.jpg" alt="Remise d'un prix sur scène"><figcaption>Remise de prix</figcaption></figure><figure><img src="img/ph-17.jpg" alt="Mohamed Diakhaby tient un trophée"><figcaption>Avec un trophée</figcaption></figure><figure><img src="img/ph-13.jpg" alt="Mohamed Diakhaby tient une attestation"><figcaption>Une attestation reçue</figcaption></figure><figure><img src="img/ph-06.jpg" alt="Trois amis, l'un tient un certificat"><figcaption>Entre amis</figcaption></figure></div></div>
+</template>
+
+<template id="t-terrain">
+  <div class="card"><h3>Terrain de basket</h3><p>Le basket-ball fait partie de mes centres d’intérêt. Les habitants viennent s’y défouler à toute heure — même la nuit, sous les lampadaires.</p><button class="btn" id="basketPlay">Jouer : lancers francs</button><p class="meta" style="margin-top:10px">Clique (ou Espace) une première fois pour viser, une deuxième fois pour la puissance. Vise le vert. 10 tirs.</p></div>
+</template>
+
+
+
+<template id="t-livre">
+  <div class="card"><h3>Laisse un mot</h3><form id="gbForm"><textarea id="gbMsg" maxlength="160" rows="3" placeholder="Un message pour Mohamed et les visiteurs…"></textarea><div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="btn" type="submit">Signer</button><span id="gbNote" class="meta"></span></div></form><p class="meta" style="margin-top:8px">Ton message est visible par les autres visiteurs, avec ton prénom d’avatar.</p></div>
+  <div class="card"><h3>Messages</h3><ul id="gbList" class="gb"></ul></div>
+</template>
+<template id="t-maison-en">
+  <div class="card pf"><img src="img/portrait.png" alt="Portrait of Mohamed Diakhaby"><div><h3>Mohamed Diakhaby</h3><p class="meta">Business IT engineer · Entrepreneur, CEO of VitalLink Technologie · Trainer and head of training at Digirise · Game developer · Author · DJ</p></div></div>
+  <div class="card"><h3>About me</h3><p><b>I do many things and work across several fields at once</b>: IT, entrepreneurship, training, game development, writing, design and music. As an entrepreneur I run VitalLink Technologie, and I am also a <b>trainer and head of training at Digirise</b>.</p><p>A versatile business IT engineer, I design and deploy software, visual and commercial solutions tailored to companies’ needs. My hybrid profile lets me work on technical and strategic projects alike, with a strong sense of local realities.</p><p>This year I also released two video games — <b>Runaway</b> and <b>The Legend of Momo</b> — and an illustrated novel, <b>Les Cinq Royaumes</b> (The Five Kingdoms).</p><p>I was president of the Guinean community in Fez, I’m a member of the Artnime club and I sometimes DJ. My awards are in the Hall of awards.</p></div>
+  <div class="two">
+    <div class="card"><h3>Traits</h3><div class="chips"><span>Basketball</span><span>Video games</span><span>Manga</span><span>Music</span><span>Dance</span><span>Gym</span><span>Graphic design</span><span>Animation</span><span>Cooking</span><span>DJ</span></div></div>
+    <div class="card"><h3>Languages</h3><div class="lang">
+      <span>French</span><span class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span>
+      <span>English</span><span class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>
+      <span>Japanese</span><span class="dots"><i class="on"></i><i class="on"></i><i></i><i></i></span>
+    </div><p class="meta" style="margin-top:8px">Also: Pular, Susu, Malinke, Darija</p></div>
+  </div>
+  <div class="card"><h3>Mailbox</h3>
+    <p><b>Email:</b> <a href="mailto:mohameddiakhaby88@gmail.com">mohameddiakhaby88@gmail.com</a> <button class="copy" data-copy="mohameddiakhaby88@gmail.com">Copy</button></p>
+    <p><b>Phone:</b> +224 623 26 55 45</p>
+    <p><b>WhatsApp:</b> <a href="https://wa.me/212631261234" target="_blank" rel="noopener">+212 631 26 12 34</a></p>
+    <p><b>Address:</b> Lambandji, Conakry (Guinea)</p>
+  </div>
+  <div class="card two" style="align-items:center"><img class="cvimg" src="img/cv.jpg" alt="Preview of Mohamed Diakhaby’s CV"><div><h3>My CV</h3><p>All my experience, education and skills on one page (in French).</p><p><a class="btn" style="display:inline-block;text-decoration:none" href="docs/CV_Mohamed_Diakhaby.pdf" target="_blank" rel="noopener">Open the CV (PDF)</a></p></div></div>
+</template>
+<template id="t-bureau-en">
+  <div class="card"><h3>Career</h3><p class="meta">From intern to CEO: every floor of the tower is a step.</p>
+    <div class="job"><div class="yr">2025 → now</div><div><b>Chief Executive Officer</b><span class="lvl">Current role</span><div class="meta">VitalLink Technologie SAS · Conakry, Guinea</div></div></div>
+    <div class="job"><div class="yr">Currently</div><div><b>Trainer and head of training</b><span class="lvl">Current role</span><div class="meta">Digirise</div></div></div>
+    <div class="job"><div class="yr">2024 → now</div><div><b>Head of sales, visual and IT development</b><div class="meta">New Guinea Development SAS · Conakry, Guinea</div><ul><li>Handling customer requests and preparing quotes</li><li>Designing visual materials (catalogues, presentations)</li><li>Building IT tools for tracking and management</li><li>Supporting the sales strategy for vehicle launches</li></ul></div></div>
+    <div class="job"><div class="yr">Jan–Mar 2025</div><div><b>Trainer</b><div class="meta">Expertiing Consulting SARL · Lambanyi</div><ul><li>Running training on visual effects and compositing</li><li>Coaching learners on After Effects and Premiere</li></ul></div></div>
+    <div class="job"><div class="yr">2022 – 2024</div><div><b>Digital customer advisor</b><div class="meta">Concentrix · Fez, Morocco</div><ul><li>Solving technical issues and supporting users</li><li>Customer-support tools and professional communication</li></ul></div></div>
+    <div class="job"><div class="yr">2021 – 2022</div><div><b>Final-year project</b><div class="meta">EPSIEL · Fez</div><ul><li>A 3D survival game in Unreal Engine 4 (Blueprints logic)</li></ul></div></div>
+    <div class="job"><div class="yr">2020 – 2021</div><div><b>Web, mobile and desktop developer intern</b><div class="meta">XML Consulting · Fez</div><ul><li>Helped build cross-platform applications</li><li>Interface design and performance tuning</li></ul></div></div>
+  </div>
+  <div class="card"><h3>At work</h3><div class="gal"><figure><img src="img/ph-19.jpg" alt="Mohamed Diakhaby at his desk with a laptop"><figcaption>At the office</figcaption></figure><figure><img src="img/ph-16.jpg" alt="Handshake in an office"><figcaption>Business meeting</figcaption></figure><figure><img src="img/ngd-camion.jpg" alt="In front of a truck New Guinea Development"><figcaption>In the field with New Guinea Development</figcaption></figure><figure><img src="img/ph-12.jpg" alt="Three people in front of a yellow car"><figcaption>With the team</figcaption></figure><figure><img src="img/ph-09.jpg" alt="Mohamed Diakhaby in a suit"><figcaption>Business attire</figcaption></figure></div></div>
+</template>
+<template id="t-ecole-en">
+  <div class="card"><h3>Degrees</h3>
+    <div class="job"><div class="yr">2020 – 2022</div><div><b>Master’s in business IT</b><span class="lvl">With high honours</span><div class="meta">EPSIEL · Fez — 5-year degree, IT applied to management</div></div></div>
+    <div class="job"><div class="yr">2017 – 2020</div><div><b>Bachelor’s in business IT</b><span class="lvl">With high honours</span><div class="meta">EPSIEL · Fez — 3-year degree, IT applied to management</div></div></div>
+    <div class="job"><div class="yr">2015 – 2016</div><div><b>Baccalaureate — Mathematics</b><div class="meta">Complexe scolaire de Lambanyi · Conakry</div></div></div>
+  </div>
+  <div class="card"><h3>Degrees</h3><div class="gal"><figure><img src="img/att/att-09.jpg" alt="EPSIEL 5-year degree, 2022"><figcaption><b>EPSIEL degree, 5 years</b> · June 2022</figcaption></figure><figure><img src="img/att/att-11.jpg" alt="EPSIEL 3-year degree, 2020"><figcaption><b>EPSIEL degree, 3 years</b> · June 2020</figcaption></figure><figure><img src="img/att/att-08.jpg" alt="Baccalaureate diploma, 2016"><figcaption><b>Baccalaureate</b> · Mathematics, 2016</figcaption></figure></div><p class="meta" style="margin-top:6px">Personal details (date of birth, numbers) are blurred.</p></div>
+  <div class="card"><h3>Certifications</h3><div class="gal"><figure><img src="img/att/att-03.jpg" alt="Cisco Introduction to Cybersecurity certificate"><figcaption><b>Cisco Networking Academy</b> · Introduction to Cybersecurity, 2022</figcaption></figure><figure><img src="img/att/att-12.jpg" alt="Ionic bootcamp certificate, Vyconsulting"><figcaption><b>Vyconsulting</b> · Mobile development bootcamp with Ionic</figcaption></figure><figure><img src="img/att/att-07.jpg" alt="Harvest Technologies English certificate"><figcaption><b>Harvest Technologies</b> · English course, 2022</figcaption></figure></div></div>
+  <div class="card"><h3>Graduation</h3><div class="gal"><figure><img src="img/ph-03.jpg" alt="Mohamed Diakhaby receiving his diploma at the EPSIEL ceremony"><figcaption>Graduation ceremony, EPSIEL</figcaption></figure><figure><img src="img/ph-02.jpg" alt="Group photo of the graduating class at EPSIEL"><figcaption>The graduating class</figcaption></figure></div></div>
+</template>
+<template id="t-competences-en">
+  <div class="skills"><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration: Développement"><rect width="160" height="100" rx="14" fill="#1c6fd6"/><rect x="30" y="18" width="100" height="58" rx="6" fill="#0f1a33"/><rect x="36" y="24" width="88" height="46" rx="3" fill="#13254a"/><path d="M52 40l-8 7 8 7M108 40l8 7-8 7" stroke="#5ff2ff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 36l-8 22" stroke="#ffd23f" stroke-width="4" stroke-linecap="round"/><rect x="20" y="76" width="120" height="8" rx="4" fill="#c9d6ea"/><rect x="64" y="76" width="32" height="4" rx="2" fill="#9aa5b1"/></svg><h3>Development</h3><div class="chips"><span>Java</span><span>Python</span><span>JavaScript</span><span>HTML/CSS</span><span>PHP</span><span>Ionic</span><span>Bootstrap</span><span>Web, mobile, desktop</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration: Game design"><rect width="160" height="100" rx="14" fill="#17a2a2"/><path d="M38 44h84a18 18 0 0 1 0 36c-8 0-12-6-18-10H56c-6 4-10 10-18 10a18 18 0 0 1 0-36z" fill="#20242c"/><rect x="44" y="57" width="20" height="6" rx="2" fill="#5fd93c"/><rect x="51" y="50" width="6" height="20" rx="2" fill="#5fd93c"/><circle cx="108" cy="54" r="5" fill="#e5484d"/><circle cx="118" cy="64" r="5" fill="#ffd23f"/><circle cx="98" cy="64" r="5" fill="#1c6fd6"/><path d="M80 12l18 10v20l-18 10-18-10V22z" fill="#8a4fff"/><path d="M80 32l18-10M80 32L62 22M80 32v20" stroke="#c9b6ff" stroke-width="2"/></svg><h3>Game design</h3><div class="chips"><span>Unreal Engine</span><span>Blueprints</span><span>Gameplay</span><span>Game logic</span><span>3D prototypes</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration: Design & multimedia"><rect width="160" height="100" rx="14" fill="#ff8a3d"/><path d="M60 20c-24 0-40 16-40 34 0 14 10 24 24 24 8 0 8-8 14-8s10 8 18 4c14-6 24-18 24-30 0-14-16-24-40-24z" fill="#fff4d6"/><circle cx="42" cy="44" r="6" fill="#e5484d"/><circle cx="58" cy="32" r="6" fill="#ffd23f"/><circle cx="78" cy="34" r="6" fill="#5fd93c"/><circle cx="88" cy="50" r="6" fill="#1c6fd6"/><rect x="104" y="30" width="40" height="52" rx="4" fill="#20242c"/><path d="M118 46v20l16-10z" fill="#fff"/><g fill="#fff"><rect x="107" y="33" width="4" height="4"/><rect x="107" y="73" width="4" height="4"/><rect x="137" y="33" width="4" height="4"/><rect x="137" y="73" width="4" height="4"/></g></svg><h3>Design & multimedia</h3><div class="chips"><span>Photoshop</span><span>After Effects</span><span>Premiere Pro</span><span>Lightroom</span><span>Canva</span><span>Audacity</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration: Digital communication"><rect width="160" height="100" rx="14" fill="#d94fa3"/><rect x="58" y="12" width="44" height="78" rx="8" fill="#20242c"/><rect x="62" y="20" width="36" height="62" rx="3" fill="#eaf2fd"/><rect x="66" y="26" width="24" height="10" rx="5" fill="#1c6fd6"/><rect x="70" y="40" width="24" height="10" rx="5" fill="#5fd93c"/><rect x="66" y="54" width="20" height="10" rx="5" fill="#1c6fd6"/><path d="M122 30c-6-8-18-2-12 8l12 12 12-12c6-10-6-16-12-8z" fill="#e5484d"/><circle cx="34" cy="40" r="10" fill="#ffd23f"/><path d="M28 64h18v14H28z" fill="#fff" opacity=".7"/></svg><h3>Digital communication</h3><div class="chips"><span>Content creation</span><span>Social media</span><span>Digital media</span><span>Project showcasing</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration: Project management"><rect width="160" height="100" rx="14" fill="#34495e"/><rect x="20" y="16" width="120" height="70" rx="8" fill="#fff"/><g fill="#c9d6ea"><rect x="26" y="22" width="34" height="58" rx="4"/><rect x="63" y="22" width="34" height="58" rx="4"/><rect x="100" y="22" width="34" height="58" rx="4"/></g><rect x="30" y="28" width="26" height="12" rx="3" fill="#ffd23f"/><rect x="30" y="44" width="26" height="12" rx="3" fill="#ff8a3d"/><rect x="67" y="28" width="26" height="12" rx="3" fill="#1c6fd6"/><rect x="104" y="28" width="26" height="12" rx="3" fill="#5fd93c"/><rect x="104" y="44" width="26" height="12" rx="3" fill="#5fd93c"/><rect x="104" y="60" width="26" height="12" rx="3" fill="#5fd93c"/></svg><h3>Project management</h3><div class="chips"><span>Agile</span><span>Scrum</span><span>Planning</span><span>Team coordination</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration: Public speaking"><rect width="160" height="100" rx="14" fill="#8a4fff"/><rect x="70" y="16" width="20" height="36" rx="10" fill="#20242c"/><path d="M62 40a18 18 0 0 0 36 0" stroke="#20242c" stroke-width="4" fill="none"/><path d="M80 58v18M66 80h28" stroke="#20242c" stroke-width="4" stroke-linecap="round"/><path d="M108 26c6 6 6 18 0 24M116 20c10 10 10 26 0 36M52 26c-6 6-6 18 0 24M44 20c-10 10-10 26 0 36" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg><h3>Public speaking</h3><div class="chips"><span>Public speaking en public</span><span>Sales presentations</span><span>Running meetings</span><span>Training</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration: B2B business development"><rect width="160" height="100" rx="14" fill="#2b9a5a"/><path d="M24 82h112" stroke="#fff" stroke-width="3"/><g fill="#fff"><rect x="34" y="60" width="16" height="22" rx="3"/><rect x="58" y="48" width="16" height="34" rx="3"/><rect x="82" y="38" width="16" height="44" rx="3"/><rect x="106" y="24" width="16" height="58" rx="3"/></g><path d="M30 54l30-14 24 8 40-30" stroke="#ffd23f" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M116 16l10 2-4 10" stroke="#ffd23f" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><h3>B2B business development</h3><div class="chips"><span>Prospecting</span><span>Customer relations</span><span>Negotiation</span><span>Lead follow-up</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration: Administration"><rect width="160" height="100" rx="14" fill="#b33a2a"/><rect x="46" y="12" width="60" height="76" rx="6" fill="#fff"/><rect x="38" y="20" width="60" height="76" rx="6" fill="#fff" stroke="#c9d6ea" stroke-width="2"/><g fill="#c9d6ea"><rect x="46" y="32" width="40" height="5" rx="2"/><rect x="46" y="44" width="44" height="5" rx="2"/><rect x="46" y="56" width="32" height="5" rx="2"/></g><circle cx="82" cy="78" r="11" fill="none" stroke="#e5484d" stroke-width="4"/><path d="M76 78l4 4 8-8" stroke="#e5484d" stroke-width="3" fill="none"/><rect x="108" y="40" width="34" height="24" rx="3" fill="#ffd23f"/><path d="M108 42l17 12 17-12" stroke="#b38a00" stroke-width="2" fill="none"/></svg><h3>Administration</h3><div class="chips"><span>Quotes</span><span>Purchase orders</span><span>Invoicing</span><span>Mail & email</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration: Office tools"><rect width="160" height="100" rx="14" fill="#ffb84d"/><rect x="22" y="18" width="70" height="60" rx="5" fill="#fff"/><g stroke="#c9d6ea" stroke-width="2"><path d="M22 33h70M22 48h70M22 63h70M45 18v60M68 18v60"/></g><rect x="22" y="18" width="70" height="15" rx="5" fill="#2b9a5a"/><rect x="98" y="30" width="42" height="54" rx="5" fill="#fff"/><rect x="98" y="30" width="42" height="12" rx="5" fill="#1c6fd6"/><g fill="#c9d6ea"><rect x="104" y="48" width="30" height="4" rx="2"/><rect x="104" y="56" width="26" height="4" rx="2"/><rect x="104" y="64" width="30" height="4" rx="2"/></g></svg><h3>Office tools</h3><div class="chips"><span>Word</span><span>Excel</span><span>PowerPoint</span><span>Google Workspace</span></div></div><div class="card skill"><svg class="ill" viewBox="0 0 160 100" role="img" aria-label="Illustration: Systems"><rect width="160" height="100" rx="14" fill="#5c6b85"/><rect x="24" y="18" width="112" height="66" rx="8" fill="#0b1530"/><rect x="24" y="18" width="112" height="14" rx="8" fill="#20304f"/><g><circle cx="34" cy="25" r="3" fill="#e5484d"/><circle cx="44" cy="25" r="3" fill="#ffd23f"/><circle cx="54" cy="25" r="3" fill="#5fd93c"/></g><path d="M36 46l10 7-10 7" stroke="#5fd93c" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="52" y="58" width="24" height="4" rx="2" fill="#5fd93c"/><rect x="36" y="68" width="60" height="4" rx="2" fill="#5f7aa8"/></svg><h3>Systems</h3><div class="chips"><span>Linux</span><span>Windows</span><span>macOS</span></div></div></div>
+</template>
+<template id="t-studio-en">
+  <div class="card"><h3>The Legend of Momo <span class="lvl">2026</span></h3><p>My second game: a third-person open-world adventure with quests, inventory, world map, village, minimap and graphics settings up to cinematic quality.</p>
+    <video controls preload="metadata" playsinline poster="img/momo-5.jpg" src="vid/legend-of-momo.mp4"></video>
+    <div class="gal" style="margin-top:12px"><figure><img src="img/momo-150.jpg" alt="The hero in an open landscape with minimap"><figcaption>Open-world exploration</figcaption></figure><figure><img src="img/momo-5.jpg" alt="The Legend of Momo main menu"><figcaption>Main menu: quests, inventory, map, village</figcaption></figure><figure><img src="img/momo-90.jpg" alt="Village leader dialogue window"><figcaption>Talking to the village leader</figcaption></figure><figure><img src="img/momo-40.jpg" alt="Graphics settings screen"><figcaption>Graphics settings</figcaption></figure></div>
+  </div>
+  <div class="card"><h3>Runaway <span class="lvl">My first game</span></h3><p>My very first game, in third-person 3D: dungeon corridors, a misty forest, on-screen objectives and a full options menu (video, audio, controls).</p>
+    <div class="gal"><figure><img src="img/runaway-donjon.jpg" alt="Character in a torch-lit dungeon corridor"><figcaption>The dungeon</figcaption></figure><figure><img src="img/runaway-foret.jpg" alt="Character facing wooden houses in a forest"><figcaption>The forest</figcaption></figure><figure><img src="img/runaway-menu.jpg" alt="Video, audio and controls options menu"><figcaption>The options menu</figcaption></figure><figure><img src="img/runaway-donjon2.jpg" alt="The dungeon in high resolution"><figcaption>The dungeon door</figcaption></figure></div>
+    <div class="two" style="margin-top:12px;align-items:center"><video controls preload="metadata" playsinline poster="img/runaway-editeur.jpg" src="vid/runaway-dev.mp4" style="max-height:440px;object-fit:contain"></video><p class="meta">Behind the scenes: the game in development in the editor.</p></div>
+  </div>
+</template>
+<template id="t-biblio-en">
+  <div class="two" style="align-items:start">
+    <img class="shot" src="img/livre-couverture.jpg" alt="Cover of the novel Les Cinq Royaumes" style="max-width:340px;margin:auto">
+    <div class="card"><p class="meta">The Hybrids Cycle · epic fantasy novel (in French)</p><h3>Les Cinq Royaumes — L’Éveil de Momo Diak</h3>
+      <p>He was born under a storm that shook five thrones. An orphan raised by a penniless merchant, Momo Diak doesn’t know that his body holds what even kings never dared touch: the Dragon, the Lightning, the Light, the Sun and the Shadow.</p>
+      <p>At the Academy of the Crossroads, he will learn the Rūh, the breath that drives every living being. He will face the arena of Worlds, the betrayal of crowns, the war against the Creator Akram, and the terrible silence rising from the Abyss.</p>
+      <div class="chips"><span>282 pages</span><span>46 chapters and an epilogue</span><span>46 colour illustrations</span><span>Complete illustrated edition</span></div>
+      <p style="margin-top:14px"><button class="btn" id="readBtn">Read the whole book (French)</button></p>
+    </div>
+  </div>
+  <div class="card"><h3>The five kingdoms</h3><div class="kings">
+    <div style="--k:#c8752a"><b>Beast Kingdom</b><span>King Brakkos · force: the Dragon</span></div>
+    <div style="--k:#f0b429"><b>Divine Kingdom</b><span>King Susanoo · force: Amon Ra, the Sun</span></div>
+    <div style="--k:#7d5cff"><b>Djinn Kingdom</b><span>Sultan Sakhr · force: Barq, the Lightning</span></div>
+    <div style="--k:#7cc8ff"><b>Angelic Kingdom</b><span>King Seraphael · force: Gabriel, the Light</span></div>
+    <div style="--k:#b0223a"><b>Demonic Kingdom</b><span>King Malgorath · force: Azazel, the Shadow</span></div>
+  </div></div>
+  <div class="card"><h3>Illustrations</h3><div class="gal" id="bookGal"></div></div>
+</template>
+<template id="t-galerie-en">
+  <div class="gal">
+    <figure><img src="img/discours.jpg" alt="Mohamed Diakhaby speaking at a lectern"><figcaption>Public speaking</figcaption></figure>
+    <figure><img src="img/equipe.jpg" alt="Large group photo with teams in yellow gear"><figcaption>With the teams</figcaption></figure>
+    <figure><img src="img/ngd-camion.jpg" alt="In front of a New Guinea Development truck"><figcaption>New Guinea Development</figcaption></figure>
+    <figure><img src="img/officiel.jpg" alt="Official group photo"><figcaption>Official meeting</figcaption></figure>
+    <figure><img src="img/ph-07.jpg" alt="Mohamed Diakhaby at the lectern, academic day ASEGUIM Fès 2024"><figcaption>ASEGUIM academic day, Fez 2024</figcaption></figure>
+    <figure><img src="img/ph-15.jpg" alt="Mohamed Diakhaby speaking into a microphone"><figcaption>On the mic</figcaption></figure>
+    <figure><img src="img/ph-01.jpg" alt="Two people with a certificate in front of a screen"><figcaption>At an event</figcaption></figure>
+    <figure><img src="img/ph-04.jpg" alt="Mohamed Diakhaby in a suit with two men"><figcaption>Meeting</figcaption></figure>
+    <figure><img src="img/ph-14.jpg" alt="An event hall with screens"><figcaption>Event</figcaption></figure>
+    <figure><img src="img/ph-11.jpg" alt="Mohamed Diakhaby in a yellow outfit with a tablet"><figcaption>Portrait</figcaption></figure>
+    <figure><img src="img/ph-10.jpg" alt="Mohamed Diakhaby in a green suit"><figcaption>Portrait</figcaption></figure>
+  </div>
+</template>
+<template id="t-scene-en">
+  <div class="card"><h3>DJ stage</h3><p>I sometimes DJ: music and dance are among my passions. Tonight I’m on the decks. Start the party and the residents come to dance while the music speeds up for a minute.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="dancePlay">Dance battle</button><button class="btn" id="party" style="background:rgba(255,255,255,.12);color:#fff;box-shadow:none">Start the party</button></div><video controls preload="metadata" playsinline poster="img/dj-poster.jpg" src="vid/dj.mp4" style="max-height:460px;object-fit:contain;margin-top:12px"></video><p class="meta" style="margin-top:6px">On the decks.</p><p class="meta" style="margin-top:10px">Dance battle: press the arrow keys (or tap the columns) when the notes reach the bottom.</p></div>
+</template>
+<template id="t-terrain-en">
+  <div class="card"><h3>Basketball court</h3><p>Basketball is one of my hobbies. Residents come to play at all hours — even at night, under the streetlights.</p><button class="btn" id="basketPlay">Play: free throws</button><p class="meta" style="margin-top:10px">Click (or Space) once to aim, a second time for power. Aim for the green. 10 shots.</p></div>
+</template>
+<template id="t-trophees-en">
+  <div class="card"><h3>Community</h3>
+    <div class="job"><div class="yr">Fez, Morocco</div><div><b>President of the Guinean community in Fez</b><div class="meta">Representing and supporting Guinean students and interns</div></div></div>
+    <div class="job"><div class="yr">2021 – 2022</div><div><b>Secretary-general of the Fez regional executive office</b><div class="meta">ASEGUIM — association of Guinean interns and students in Morocco</div></div></div>
+    <div class="job"><div class="yr">Club</div><div><b>Member of the Artnime club</b></div></div>
+    <div class="job"><div class="yr">Stage</div><div><b>Occasional DJ</b><div class="meta">See you at the DJ stage in the park</div></div></div>
+  </div>
+  <div class="card trophy"><h3>Awards</h3>
+    <div class="gal">
+      <figure><img src="img/gala-2025.jpg" alt="Mohamed Diakhaby receiving an award on stage"><figcaption><b>2025 · Award at the Gala of the 50 top-performing companies</b><br>Guinea Company Forum · Noom Conakry, 6 December 2025</figcaption></figure>
+      <figure><img src="img/cesam-2023.jpg" alt="CESAM trophy, best community secretary-general 2023"><figcaption><b>2023 · Best community secretary-general award</b><br>CESAM, Fez section</figcaption></figure>
+      <figure><img src="img/aseguim-2019.jpg" alt="ASEGUIM 2019 innovative project first prize certificate"><figcaption><b>2019 · 1st prize, Innovative Project contest</b><br>ASEGUIM — for the project’s originality and socio-cultural impact</figcaption></figure>
+      <figure><img src="img/epsiel-programmation.jpg" alt="EPSIEL programming contest certificate"><figcaption><b>Programming contest</b><br>EPSIEL student office</figcaption></figure>
+    </div>
+  </div>
+  <div class="card trophy"><h3>Certificates and honours</h3><div class="gal">
+      <figure><img src="img/att/att-13.jpg" alt="Attestation de mérite et d'excellence CESAM Fès"><figcaption><b>Certificate of merit and excellence</b><br>CESAM Fès</figcaption></figure>
+      <figure><img src="img/att/att-10.jpg" alt="Attestation d'honneur ASEGUIM"><figcaption><b>Certificate of honour</b><br>ASEGUIM, term 2021 – 2022</figcaption></figure>
+      <figure><img src="img/att/att-02.jpg" alt="Certificate of thanks en arabe"><figcaption><b>Certificate of thanks</b><br>First meeting on art and cultural heritage, Sefrou, 2022</figcaption></figure>
+      <figure><img src="img/att/att-05.jpg" alt="Attestation d'honneur EPSIEL 2017-2018"><figcaption><b>Certificate of honour</b><br>EPSIEL, 2017 – 2018</figcaption></figure>
+      <figure><img src="img/att/att-01.jpg" alt="Attestation d'honneur EPSIEL 2018-2019"><figcaption><b>Certificate of honour</b><br>EPSIEL, 2018 – 2019</figcaption></figure>
+      <figure><img src="img/att/att-06.jpg" alt="Certificat de participation journée sportive CESAM"><figcaption><b>Inter-university sports day</b><br>CESAM Fès, 2019</figcaption></figure>
+  </div></div>
+  <div class="card"><h3>In pictures</h3><div class="gal"><figure><img src="img/ph-08.jpg" alt="Award on stage"><figcaption>Award ceremony</figcaption></figure><figure><img src="img/ph-17.jpg" alt="Mohamed Diakhaby holding a trophy"><figcaption>With a trophy</figcaption></figure><figure><img src="img/ph-13.jpg" alt="Mohamed Diakhaby holding a certificate"><figcaption>A certificate received</figcaption></figure><figure><img src="img/ph-06.jpg" alt="Three friends, one holding a certificate"><figcaption>With friends</figcaption></figure></div></div>
+</template>
+<template id="t-livre-en">
+  <div class="card"><h3>Leave a note</h3><form id="gbForm"><textarea id="gbMsg" maxlength="160" rows="3" placeholder="A message for Mohamed and the visitors…"></textarea><div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="btn" type="submit">Sign</button><span id="gbNote" class="meta"></span></div></form><p class="meta" style="margin-top:8px">Your message is visible to other visitors, with your avatar name.</p></div>
+  <div class="card"><h3>Messages</h3><ul id="gbList" class="gb"></ul></div>
+</template>
+<template id="t-gym">
+  <div class="card"><h3>Gym en plein air</h3><p>La gym fait partie de mes centres d’intérêt : rester en forme aide à tenir le rythme entre l’entreprise, la formation et la création.</p><button class="btn" id="gymPlay">Circuit : développé couché, pompes, squats</button></div>
+</template>
+<template id="t-atelier">
+  <div class="card"><h3>Infographie et animation</h3><p>Le design et l’animation sont mes terrains de jeu créatifs. J’ai aussi formé des apprenants aux effets visuels et au compositing sur After Effects et Premiere.</p><div class="chips"><span>Photoshop</span><span>After Effects</span><span>Premiere Pro</span><span>Lightroom</span><span>Canva</span><span>Effets visuels</span><span>Compositing</span></div></div>
+</template>
+<template id="t-arcade">
+  <div class="card"><h3>Les jeux vidéo</h3><p>Les jeux vidéo, je les joue en tournoi et je les crée : Runaway et The Legend of Momo sont nés de cette passion.</p><button class="btn" id="arcadePlay">Jouer : test de réflexes</button></div>
+  <div class="card"><h3>Tournois</h3><div class="gal"><figure><img src="img/ph-18.jpg" alt="Photo de groupe sous un panneau Félicitations aux vainqueurs"><figcaption>« Félicitations aux vainqueurs »</figcaption></figure><figure><img src="img/att/att-04.jpg" alt="Certificat de participation au tournoi Fes Fighter Z"><figcaption><b>Fes Fighter Z</b> · participation au tournoi, Fès, 2021</figcaption></figure><figure><img src="img/ph-14.jpg" alt="Salle d'événement avec écrans"><figcaption>Événement</figcaption></figure></div></div>
+</template>
+<template id="t-manga">
+  <div class="card"><h3>Manga et animé</h3><p>Membre du club Artnime : manga, animé et culture japonaise — d’ailleurs, j’apprends le japonais.</p><div class="gal"><figure><img src="img/ph-05.jpg" alt="Mohamed Diakhaby avec un ami en t-shirt manga, un certificat à la main"><figcaption>Entre passionnés</figcaption></figure></div></div>
+</template>
+<template id="t-cuisine">
+  <div class="card"><h3>La cuisine</h3><p>La cuisine fait partie de mes centres d’intérêt. Ici, on partage un repas entre voisins — installe-toi, le chef est aux fourneaux.</p></div>
+</template>
+<template id="t-gym-en">
+  <div class="card"><h3>Outdoor gym</h3><p>Fitness is one of my interests: staying in shape helps me keep up between business, training and creating.</p><button class="btn" id="gymPlay">Circuit: bench press, push-ups, squats</button></div>
+</template>
+<template id="t-atelier-en">
+  <div class="card"><h3>Graphic design and animation</h3><p>Design and animation are my creative playground. I have also trained learners in visual effects and compositing with After Effects and Premiere.</p><div class="chips"><span>Photoshop</span><span>After Effects</span><span>Premiere Pro</span><span>Lightroom</span><span>Canva</span><span>Visual effects</span><span>Compositing</span></div></div>
+</template>
+<template id="t-arcade-en">
+  <div class="card"><h3>Video games</h3><p>I play video games in tournaments and I make them: Runaway and The Legend of Momo grew out of that passion.</p><button class="btn" id="arcadePlay">Play: reflex test</button></div>
+  <div class="card"><h3>Tournaments</h3><div class="gal"><figure><img src="img/ph-18.jpg" alt="Group photo under a Congratulations to the winners banner"><figcaption>“Félicitations aux vainqueurs” (congratulations to the winners)</figcaption></figure><figure><img src="img/att/att-04.jpg" alt="Fes Fighter Z tournament participation certificate"><figcaption><b>Fes Fighter Z</b> · tournament participant, Fez, 2021</figcaption></figure><figure><img src="img/ph-14.jpg" alt="Event hall with screens"><figcaption>Event</figcaption></figure></div></div>
+</template>
+<template id="t-manga-en">
+  <div class="card"><h3>Manga and anime</h3><p>Member of the Artnime club: manga, anime and Japanese culture — I’m also learning Japanese.</p><div class="gal"><figure><img src="img/ph-05.jpg" alt="Mohamed Diakhaby with a friend in a manga t-shirt, holding a certificate"><figcaption>Among fans</figcaption></figure></div></div>
+</template>
+<template id="t-cuisine-en">
+  <div class="card"><h3>Cooking</h3><p>Cooking is one of my interests. Here, neighbours share a meal — take a seat, the chef is at the grill.</p></div>
+</template>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+<script src="vendor/post.min.js"></script>
+<script src="world3d.js"></script>
+<script>try{if('serviceWorker'in navigator&&/^https:$/.test(location.protocol)&&!/claude|claudeusercontent/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}catch(e){}</script>
+</body>
+</html>

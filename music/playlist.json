@@ -1,0 +1,6 @@
+{"tracks":[
+ {"src":"music/late-lush-groove.mp3","title":"Late-Lush Groove","tags":["promenade","jazz"],"gain":0.75},
+ {"src":"music/tobina-tobina.mp3","title":"Tobina, Tobina","tags":["scene","party"],"gain":0.7,"beats":"music/tobina-beats.json"},
+ {"src":"music/one-heart-one-room.mp3","title":"One Heart, One Room","tags":["cuisine","livre"],"gain":0.75},
+ {"src":"music/no-quit-in-our-eyes.mp3","title":"No Quit In Our Eyes","tags":["gym","terrain"],"gain":0.65}
+]}
