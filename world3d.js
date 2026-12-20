@@ -621,7 +621,7 @@ function facePlane(faces, fi, u, y, out, w, h, mat) {
 function buildBuilding(b) {
   const G = new T.Group(), W = b.w * S, D = b.d * S, fh = b.glass ? 3.1 : 3.4, H = b.fl * fh + .4;
   G.position.set(wx(b.x) + W / 2, 0, wz(b.y) + D / 2);
-  const parts = [], glass = [], lit = [], seed = mulberry(Math.round(b.x * 31 + b.y * 7));
+  const parts = [], wparts = [], glass = [], lit = [], seed = mulberry(Math.round(b.x * 31 + b.y * 7));
   // socle + murs
   parts.push(box(W + .3, .4, D + .3, 0, .2, 0, '#b9b2a3'));
   parts.push(box(W, H, D, 0, H / 2 + .2, 0, b.glass ? '#5f86ad' : b.wall));
@@ -643,18 +643,18 @@ function buildBuilding(b) {
       if (fi === doorFace && f === 0 && Math.abs(u - doorU) < 1.6) continue;
       if (b.mural && fi === b.mural.f) continue;
       if (b.screen && fi === doorFace && f > 0) continue;
-      if (!b.glass) { parts.push(along(u, v, .03, ww + .22, 1.55, .08, '#ffffff')); parts.push(along(u, v - .86, .12, ww + .35, .1, .2, '#e8e2d6')); }
+      if (!b.glass) { wparts.push(along(u, v, .03, ww + .22, 1.55, .08, '#ffffff')); wparts.push(along(u, v - .86, .12, ww + .35, .1, .2, '#e8e2d6')); }
       (seed() < .42 ? lit : glass).push(along(u, v, .08, ww, b.glass ? 2.2 : 1.3, .06, '#ffffff'));
       if (!b.glass && fi < 3 && seed() < .35) { // volets
-        parts.push(along(u - ww / 2 - .28, v, .07, .3, 1.4, .06, new T.Color(b.roof).getStyle()), along(u + ww / 2 + .28, v, .07, .3, 1.4, .06, new T.Color(b.roof).getStyle()));
+        wparts.push(along(u - ww / 2 - .28, v, .07, .3, 1.4, .06, new T.Color(b.roof).getStyle()), along(u + ww / 2 + .28, v, .07, .3, 1.4, .06, new T.Color(b.roof).getStyle()));
       }
     }
-    if (b.glass) for (let k = 0; k <= Math.round(len / 1.6); k++) parts.push(along(-len / 2 + k * len / Math.round(len / 1.6), H / 2 + .2, .1, .12, H, .12, '#d7e3ef'));
+    if (b.glass) for (let k = 0; k <= Math.round(len / 1.6); k++) wparts.push(along(-len / 2 + k * len / Math.round(len / 1.6), H / 2 + .2, .1, .12, H, .12, '#d7e3ef'));
     if (fi === doorFace) {
       const u = doorU;
-      parts.push(along(u, 1.45, .05, 1.9, 2.7, .12, '#ffffff'));
-      parts.push(along(u, 1.35, .1, 1.5, 2.4, .08, b.glass ? '#1d3e66' : '#6b3f22'));
-      parts.push(along(u + .5, 1.3, .18, .08, .08, .08, '#d9b45a'));
+      wparts.push(along(u, 1.45, .05, 1.9, 2.7, .12, '#ffffff'));
+      wparts.push(along(u, 1.35, .1, 1.5, 2.4, .08, b.glass ? '#1d3e66' : '#6b3f22'));
+      wparts.push(along(u + .5, 1.3, .18, .08, .08, .08, '#d9b45a'));
       if (!b.deco) {
         parts.push(along(u, .12, 1.0, 2.6, .24, 1.6, '#d6cfbf'));
         if (b.moor) { const sc = b.moor, ty = .15 + 3.6 * sc + .12; parts.push(along(u, ty, .55, 3.3 * sc, .14, 1.1, '#2e7d5b'), along(u, ty + .14, .4, 3.0 * sc, .12, .8, '#3f9a70'), along(u, ty - .14, .5, 3.1 * sc, .1, .9, '#7a4a2a'), along(u - 1.4 * sc, ty - .45, .35, .12, .6, .12, '#7a4a2a'), along(u + 1.4 * sc, ty - .45, .35, .12, .6, .12, '#7a4a2a')); }
@@ -687,9 +687,10 @@ function buildBuilding(b) {
     if (b.id === 'galerie') for (let k = 0; k < 3; k++) parts.push(box(1.4, .7, 1.4, -W * .25 + k * W * .25, H + .7, D * .2, pick(['#e5484d', '#ffcf3f', '#1c6fd6'])));
   }
   const m1 = mesh(merge(parts), plasterMat); G.add(m1);
+  const fp = [], mW = wparts.length ? mesh(merge(wparts), plasterMat) : null; if (mW) G.add(mW);
   if (b.moor) { // porte en arc outrepassé + soubassement en zellige
-    const sc = b.moor; G.add(facePlane(faces, doorFace, doorU, .15 + 1.8 * sc, .17, 2.6 * sc, 3.6 * sc, archMat));
-    faces.forEach((f, fi) => { const len = f[4]; G.add(facePlane(faces, fi, 0, .7, .025, len + .02, 1.0, zelMat(b.zel || 'blue', Math.max(1, Math.round(len / 1.1))))); });
+    const sc = b.moor; const ap = facePlane(faces, doorFace, doorU, .15 + 1.8 * sc, .17, 2.6 * sc, 3.6 * sc, archMat); G.add(ap); fp.push(ap);
+    faces.forEach((f, fi) => { const len = f[4], zp = facePlane(faces, fi, 0, .7, .025, len + .02, 1.0, zelMat(b.zel || 'blue', Math.max(1, Math.round(len / 1.1)))); G.add(zp); fp.push(zp); });
   }
   if (b.screen) { // écran géant : bande-annonce de The Legend of Momo
     const vid = document.createElement('video'); vid.src = 'vid/parcours.mp4'; vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = 'none'; vid.setAttribute('playsinline', '');
@@ -701,8 +702,7 @@ function buildBuilding(b) {
     CINE = { vid, vt, poster, mat: sm2, pos: new T.Vector3(G.position.x, H / 2, G.position.z - D / 2), playing: false };
   }
   if (b.mural) { const f = faces[b.mural.f], len = f[4], mw = len * .86, mh = Math.min(H - 1, mw * .5), mt = new T.MeshStandardMaterial({ map: muralTex[b.mural.k](), roughness: .85 }); G.add(facePlane(faces, b.mural.f, 0, .2 + .6 + mh / 2, .03, mw, mh, mt)); }
-  if (glass.length) G.add(mesh(merge(glass), glassMat, false));
-  if (lit.length) G.add(mesh(merge(lit), litMat, false));
+  const mG = glass.length ? mesh(merge(glass), glassMat, false) : null, mL = lit.length ? mesh(merge(lit), litMat, false) : null; if (mG) G.add(mG); if (mL) G.add(mL);
   // enseigne
   if (b.sign) {
     const tex = signTex(b.sign, b.neon || '#ffffff', b.neon ? 'rgba(10,12,30,.9)' : b.glass ? 'rgba(20,40,70,.9)' : new T.Color(b.roof).getStyle(), !!b.neon);
@@ -712,13 +712,13 @@ function buildBuilding(b) {
     const sy = b.glass ? 4.2 : Math.min(H - .6, 4.4);
     if (b.face === 'x') { sm.position.set(W / 2 + .14, sy, b.porch ? 0 : 0); sm.rotation.y = Math.PI / 2; } else if (b.face === 'n') { sm.position.set(0, b.screen ? H + 1.15 : sy, -D / 2 - .14); sm.rotation.y = Math.PI; } else { sm.position.set(0, sy, D / 2 + .14); }
     if (b.cols && !b.glass) { if (b.face === 'x') sm.position.x += 2.25; else sm.position.z += 2.25; sm.position.y = H + .3 + .9; }
-    G.add(sm);
+    G.add(sm); b._sign = sm;
   }
   if (b.neon) { // néons sur les arêtes
     const np = []; for (const [x, z] of [[W / 2, D / 2], [-W / 2, D / 2], [W / 2, -D / 2]]) np.push(box(.12, H, .12, x, H / 2 + .2, z, '#ffffff'));
     np.push(box(W, .12, .12, 0, H + .4, D / 2 + .1, '#ffffff'), box(.12, .12, D, W / 2 + .1, H + .4, 0, '#ffffff'));
     const nm = new T.MeshStandardMaterial({ color: C(b.neon), emissive: C(b.neon), emissiveIntensity: 1.4 }); neonMats.push(nm);
-    G.add(new T.Mesh(merge(np), nm));
+    b._neon = new T.Mesh(merge(np), nm); G.add(b._neon);
   }
   if (b.flag) G.add(makeFlag(W / 2 + 3.4, D / 2 - 1.5));
   if (b.statue) G.add(makeTrophy(0, D / 2 + 3.4));
@@ -730,7 +730,7 @@ function buildBuilding(b) {
     ol.position.copy(G.position); ol.position.y = 0; ol.visible = false; scene.add(ol); lotOutlines[b.id] = ol;
   }
   const cb = new T.Mesh(new T.BoxGeometry(W + 1.2, H + (b.rt === 'hip' ? 3.5 : 1), D + 1.2), new T.MeshBasicMaterial({ visible: false })); cb.position.set(G.position.x, (H + (b.rt === 'hip' ? 3.5 : 1)) / 2, G.position.z); cb.updateMatrixWorld(); camBlock.push(cb);
-  b.H = H; return G;
+  Object.assign(b, { H, G, W, D, fh, faces, doorFace, doorU, _w: mW, _gl: mG, _lt: mL, _fp: fp }); return G;
 }
 var camBlock = [], CINE = null;
 const signMats = [], blinkers = [], flags = [];
@@ -1084,13 +1084,14 @@ const VEIL = ['#20242c', '#6b2e4a', '#2a5a8a', '#c9a04a', '#9b2f2a', '#efe9df', 
 // à partir de la pose de repos (positions du maillage avant animation).
 const Q = { ready: false, base: {}, skins: {}, hair: {}, clips: {}, all: [] };
 const ALLSIMS = [];
-const QSKIN = [[0, 1.06], [0, .94], [0, .78], [1, 1.12], [1, 1.0], [1, .74]]; // [texture foncée ?, teinte]
+const QAVG = [C('#a5765a'), C('#a97654')]; // couleur moyenne des textures de peau (homme, femme) : on teinte vers la palette SKIN
 const QHEAD = [new T.Vector3(0, 1.70, .02), new T.Vector3(0, 1.655, .02)];
-const QDIM = [{ elbow: .463, wrist: .706, neck: 1.47, waist: 1.0, sh: .19 }, { elbow: .392, wrist: .641, neck: 1.44, waist: .98, sh: .17 }];
+const QDIM = [{ elbow: .463, wrist: .706, neck: 1.535, waist: 1.0, sh: .19 }, { elbow: .392, wrist: .641, neck: 1.49, waist: .98, sh: .17 }];
 const QHAIR = { // style 0..9 -> maillage + accessoire dessiné en code
   0: ['Hair_SimpleParted', 'Hair_BuzzedFemale'], 1: ['Hair_Buzzed', 'Hair_Buzzed', 'afro'], 2: ['Hair_Long', 'Hair_Long'], 3: ['Hair_Buns', 'Hair_Buns'], 4: ['Hair_Buzzed', 'Hair_BuzzedFemale'],
   5: ['Hair_Buzzed', 'Hair_BuzzedFemale', 'cap'], 6: ['Hair_Long', 'Hair_Long'], 7: ['Hair_Long', 'Hair_Long'], 8: [null, null, 'veil'], 9: ['Hair_Buzzed', 'Hair_BuzzedFemale', 'flat'],
 };
+const QFEMHAIR = ['Hair_Long', 'Hair_Buns', 'Hair_BuzzedFemale'];
 const ACT_CLIP = { idle: 'Idle_Loop', chat: 'Idle_Talking_Loop', talk: 'Idle_Talking_Loop', sell: 'Idle_Talking_Loop', hold: 'Idle_Loop', dance: 'Dance_Loop', sit: 'Sitting_Talking_Loop', read: 'Sitting_Idle_Loop',
   wave: 'Interact', ball: 'Spell_Simple_Shoot', shoot: 'Spell_Simple_Shoot', gym: 'Push_Loop', paint: 'Interact', play: 'Driving_Loop', cook: 'PickUp_Table', in: 'Idle_Loop' };
 function clothMat(src) {
@@ -1107,7 +1108,7 @@ float qh(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453)
     float arm = step(uSh, ax) * step(1.2, p.y);
     float shoe = step(p.y, .115);
     float legs = step(p.y, uWaist) * (1. - shoe);
-    float torso = step(uWaist, p.y) * step(p.y, uNeck - .02 + .03 * step(ax, .05) * step(p.z, 0.)) * (1. - arm);
+    float torso = step(uWaist, p.y) * step(p.y, uNeck - .07 * smoothstep(.075, .0, ax) * step(0., p.z)) * (1. - arm);
     float up = arm * step(ax, uEl), fore = arm * step(uEl, ax) * step(ax, uWr - .015);
     float shortSl = arm * step(ax, uSh + (uEl - uSh) * .5);
     vec3 top = uTop, bot = uBot; float cTop = 0., cBot = 0., cShoe = shoe;
@@ -1176,26 +1177,37 @@ function qDress(av, L) {
     av.P = { ...n.P, hit }; n.g.remove(n.P.hit); return qDress(av, L);
   }
   av.look = L; qClear(av);
-  const [dark, tint] = QSKIN[L.s] || QSKIN[3];
-  const sk = Q.skins[(av.fem ? 'female_' : 'male_') + (dark ? 'dark' : 'light')];
-  const bm = av.body.material; bm.map = sk; bm.color.setRGB(tint, tint * (dark ? .97 : .96), tint * (dark ? .95 : .92)); bm.needsUpdate = true;
+  const sk = Q.skins[(av.fem ? 'female_' : 'male_') + 'light'], avg = av.fem ? QAVG[1] : QAVG[0];
+  const want = C(SKIN[L.s] || SKIN[3]), bm = av.body.material; bm.map = sk;
+  const kk = .82 + .05 * Math.min(L.s, 5); bm.color.setRGB(want.r / avg.r * kk, want.g / avg.g * kk, want.b / avg.b * kk); bm.needsUpdate = true;
   const u = bm.userData.u, D = QDIM[av.fem];
   u.uTop.value.set(C(TOPS[L.t] || TOPS[0])); u.uBot.value.set(C(L.o === 6 ? '#1b1d22' : (BOTS[L.b] || BOTS[0])));
   u.uShoe.value.set(C(L.o === 6 ? '#c62828' : L.o === 1 ? '#8a5a2b' : ['#f4f4f4', '#20242c', '#f4f4f4', '#c9b08a', '#e5484d'][(L.s + L.t) % 5]));
   u.uO.value = L.o || 0; u.uEl.value = D.elbow; u.uWr.value = D.wrist; u.uNeck.value = D.neck; u.uWaist.value = D.waist; u.uSh.value = D.sh;
-  // sourcils à la couleur des cheveux
-  av.inner.traverse(o => { if (o.isMesh && o !== av.body && /Hair/.test(o.material.name)) o.material.color.set(C(HAIRC[L.hc] || HAIRC[0])).multiplyScalar(2.2); });
-  const H0 = QHEAD[av.fem], spec = QHAIR[L.h] || QHAIR[0], hc = C(HAIRC[L.hc] || HAIRC[0]);
+  // sourcils et cheveux : couleur unie (les textures du kit tirent sur le vert)
+  const hc = C(HAIRC[L.hc] || HAIRC[0]);
+  const hairMat = () => { const m = new T.MeshStandardMaterial({ color: hc, roughness: .96, metalness: 0, side: T.DoubleSide, envMapIntensity: .2 }); m.skinning = false; return m; };
+  av.inner.traverse(o => { if (o.isMesh && o !== av.body && /Hair/.test(o.material.name)) { o.material = hairMat(); o.material.skinning = true; } });
+  const H0 = QHEAD[av.fem], spec = QHAIR[L.h] || QHAIR[0];
   const hn = spec[av.fem];
-  if (hn && Q.hair[hn]) { const h = Q.hair[hn].clone(true); h.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.copy(hc).multiplyScalar(2.4); o.castShadow = true; } }); if (av.fem) h.position.set(0, -.045, .006); headAttach(av, h); av.acc.push(h); }
+  if (hn && Q.hair[hn]) {
+    const h = Q.hair[hn].clone(true); h.traverse(o => { if (o.isMesh) { o.material = hairMat(); o.castShadow = true; } });
+    // les coupes Long, Buns et BuzzedFemale sont faites pour la tête féminine : on les remonte et agrandit un peu sur l'homme
+    if (!av.fem && QFEMHAIR.includes(hn)) { const w = new T.Group(); w.add(h); w.position.set(0, 1.81 - 1.767 * 1.04, 0); w.scale.setScalar(1.04); headAttach(av, w); av.acc.push(w); }
+    else { headAttach(av, h); av.acc.push(h); }
+  }
   const X = av.extra || {};
-  if ((X.beard || L.beard) && Q.hair.Hair_Beard) { const b = Q.hair.Hair_Beard.clone(true); b.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.copy(hc).multiplyScalar(2.4); } }); headAttach(av, b); av.acc.push(b); }
+  if ((X.beard || L.beard) && !av.fem && Q.hair.Hair_Beard) { const b = Q.hair.Hair_Beard.clone(true); b.traverse(o => { if (o.isMesh) o.material = hairMat(); }); headAttach(av, b); av.acc.push(b); }
   const acc = spec[2], hm = M(HAIRC[L.hc] || HAIRC[0], { roughness: .9 });
   const put = (geo, mat, pos, sc, rot) => { const m = new T.Mesh(geo, mat); m.position.set(H0.x + pos[0], H0.y + pos[1], H0.z + pos[2]); if (sc) m.scale.set(...sc); if (rot) m.rotation.set(...rot); m.castShadow = true; headAttach(av, m); av.acc.push(m); return m; };
-  if (acc === 'afro') put(new T.IcosahedronGeometry(.15, 2), hm, [0, .1, -.03], [1.05, .92, 1.05]);
-  if (acc === 'cap') { const cm = M(TOPS[(L.t + 3) % TOPS.length], { roughness: .7 }); put(new T.SphereGeometry(.118, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), cm, [0, .07, -.01], [1.05, .8, 1.1]); put(new T.CylinderGeometry(.1, .1, .012, 18, 1, false, -Math.PI / 2, Math.PI), cm, [0, .085, .075], [1, 1, 1.3], [.15, 0, 0]); }
-  if (acc === 'flat') { const fm = M('#6f6243', { roughness: .95 }); put(new T.SphereGeometry(.12, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), fm, [0, .08, -.008], [1.1, .6, 1.18], [-.14, 0, 0]); put(new T.CylinderGeometry(.1, .1, .014, 18, 1, false, -Math.PI / 2, Math.PI), M('#5b4f36', { roughness: .95 }), [0, .09, .08], [1.15, 1, 1.05], [.22, 0, 0]); }
-  if (acc === 'veil') { const vm = M(TOPS[L.t] || TOPS[0], { roughness: .85, side: T.DoubleSide }); put(new T.SphereGeometry(.135, 20, 14, 0, Math.PI * 2, 0, Math.PI * .72), vm, [0, .02, -.02], [1, 1.12, 1.05]); put(new T.CylinderGeometry(.1, .16, .2, 18, 1, true), vm, [0, -.17, -.01]); }
+  const top = av.fem ? 1.767 : 1.81, hy = top - H0.y; // dessus du crâne par rapport au repère QHEAD
+  if (acc === 'afro') put(new T.IcosahedronGeometry(.1, 3), hm, [0, hy - .04, -.03], [1.1, .82, 1.08]);
+  if (acc === 'cap') { const cm = M(TOPS[(L.t + 3) % TOPS.length], { roughness: .7 }); put(new T.SphereGeometry(.098, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), cm, [0, hy - .05, -.008], [1.02, .8, 1.12]); put(new T.CylinderGeometry(.08, .08, .01, 20, 1, false, -Math.PI / 2, Math.PI), cm, [0, hy - .05, .075], [1, 1, 1.05], [.1, 0, 0]); }
+  if (acc === 'flat') { const fm = M('#6b5d40', { roughness: .95 }); put(new T.SphereGeometry(.102, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), fm, [0, hy - .048, .006], [1.08, .52, 1.16]); put(new T.CylinderGeometry(.07, .07, .012, 20, 1, false, -Math.PI / 2, Math.PI), M('#5a4d34', { roughness: .95 }), [0, hy - .044, .082], [1.02, 1, .9], [.14, 0, 0]); }
+  if (acc === 'veil') { const vm = M(TOPS[L.t] || TOPS[0], { roughness: .85, side: T.DoubleSide }), vp = [0, hy - .095, -.01], vs = [1.06, 1.18, 1.1];
+    put(new T.SphereGeometry(.112, 24, 8, 0, Math.PI * 2, 0, Math.PI * .3), vm, vp, vs);
+    put(new T.SphereGeometry(.112, 24, 12, Math.PI / 2 + .72, Math.PI * 2 - 1.44, Math.PI * .3, Math.PI * .48), vm, vp, vs);
+    put(new T.CylinderGeometry(.085, .125, .13, 22, 1, true), vm, [0, hy - .24, -.012], [1, 1, 1.05]); }
   if (X.glasses) { const gm = M('#c9a24a', { metalness: .7, roughness: .3 }); for (const s of [-1, 1]) put(new T.TorusGeometry(.024, .004, 6, 16), gm, [s * .032, .0, .085]); put(new T.BoxGeometry(.02, .004, .004), gm, [0, .003, .088]); }
 }
 function qPlay(av, name, fade = .25, ts = 1) {
@@ -1626,7 +1638,7 @@ const seasP = (() => { const n = small ? 500 : 1000, g = new T.BufferGeometry(),
 function applySeason(announce) {
   const S0 = SEASONS[season]; SU.uSTint.value.set(...S0.tint); SU.uSTintAmt.value = S0.amt; SU.uSnow.value = S0.snow;
   if (S0.p) { seasP.material.color.set(C(S0.p.col)); seasP.material.size = S0.p.size; }
-  seasP.visible = !!S0.p;
+  seasP.visible = !!S0.p && !(season === 'hiver' && typeof LOCAL_WX !== 'undefined' && LOCAL_WX.ok && !LOCAL_WX.snow && !announce);
   if (season === 'pluies' && announce) { weather = 'pluie'; setWeatherBtn(); }
   if (season !== 'pluies' && announce && weather === 'pluie') { weather = 'clair'; setWeatherBtn(); }
   const b = $('bSeason'); if (b) { b.textContent = S0.ico; b.title = (LANG === 'en' ? 'Season: ' : 'Saison : ') + S0[LANG === 'en' ? 'en' : 'fr']; }
@@ -1643,6 +1655,29 @@ function updateSeason(dt, t) {
 }
 $('bSeason').onclick = () => { season = SEASON_ORDER[(SEASON_ORDER.indexOf(season) + 1) % SEASON_ORDER.length]; applySeason(true); Music.blip(1); };
 setTimeout(() => applySeason(false), 0);
+/* climat réel du visiteur : position approximative (adresse IP) puis météo Open-Meteo, sans clé ni autorisation */
+const LOCAL_WX = { ok: false };
+async function localClimate() {
+  if (FILM.on) return;
+  const tj = (u, ms = 6000) => Promise.race([fetch(u).then(r => r.ok ? r.json() : null), new Promise(ok => setTimeout(() => ok(null), ms))]).catch(() => null);
+  let geo = await tj('https://get.geojs.io/v1/ip/geo.json');
+  if (!geo || !geo.latitude) return;
+  const lat = +geo.latitude, lon = +geo.longitude;
+  const w = await tj(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&current=weather_code,temperature_2m&timezone=auto`);
+  if (!w || !w.current) return;
+  const code = w.current.weather_code, temp = Math.round(w.current.temperature_2m);
+  const snow = (code >= 71 && code <= 77) || code === 85 || code === 86, rain = !snow && ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95);
+  weather = rain ? 'pluie' : code >= 2 || snow ? 'nuageux' : 'clair'; setWeatherBtn();
+  const m = new Date().getMonth(), mm = lat < 0 ? (m + 6) % 12 : m;
+  if (Math.abs(lat) < 23.5) season = rain ? 'pluies' : (mm >= 5 && mm <= 8 && lat > 5) ? 'pluies' : 'ete';
+  else season = snow || temp <= 1 ? 'hiver' : mm <= 1 || mm === 11 ? 'hiver' : mm <= 4 ? 'printemps' : mm <= 7 ? 'ete' : 'automne';
+  if (season === 'pluies' && !rain && code < 2) season = 'ete';
+  applySeason(false);
+  Object.assign(LOCAL_WX, { ok: true, city: geo.city || geo.region || '', temp, code, snow, rain }); applySeason(false);
+  const en = LANG === 'en', st = rain ? (en ? 'rain' : 'pluie') : snow ? (en ? 'snow' : 'neige') : code >= 2 ? (en ? 'cloudy' : 'nuageux') : (en ? 'clear' : 'dégagé');
+  toast((en ? 'Weather like in ' : 'Météo comme à ') + (LOCAL_WX.city || (en ? 'your place' : 'chez toi')) + ' : ' + temp + '°C, ' + st, 'star');
+}
+setTimeout(localClimate, 400);
 /* fumée des cheminées */
 const smokeGeo = new T.BufferGeometry(), smokeN = chimneys.length * 14; smokeGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(smokeN * 3), 3));
 const smoke = new T.Points(smokeGeo, new T.PointsMaterial({ map: glowTex, color: C('#d9dde4'), size: 2.6, transparent: true, depthWrite: false, opacity: .35 })); scene.add(smoke);
@@ -1724,6 +1759,98 @@ for (const c of VEH) {
 // voitures garées devant les maisons
 HOUSES.forEach((h, i) => { if (i % 2) return; const car = i % 4 ? makeSedan(pick(['#7a8a99', '#8e3b2f', '#3b5f8e'])) : makeBus('#ffd23f'); car.g.position.set(wx(h.x + h.w) + 2.2, 0, wz(h.y + h.d / 2)); car.g.rotation.y = 0; car.g.scale.setScalar(.92); scene.add(car.g); SOLIDX.push([h.x + h.w + .3, h.y + h.d / 2 - 1.3, h.x + h.w + 1.9, h.y + h.d / 2 + 1.3]); });
 
+/* façades Downtown City MegaKit (Quaternius, CC0) : chaque bâtiment est rhabillé de vrais murs, fenêtres et corniches */
+const KIT_STYLE = {
+  maison: { g: ['Brick_BottomTrim'], up: ['Brick_Window_Square_Single', 'Brick_Plain_3'], door: 'DoorFrame_Wooden', col: 'Trim', cor: 'Cornice_Trim_Center', brick: [1.9, 1.62, 1.32] },
+  studio: { g: ['Metal_FirstFloor_Window', 'Metal_FirstFloor_Wall'], up: ['Metal_Window_Half'], door: 'DoorFrame_Metal_Single', col: 'Metal', cor: 'Cornice_Metal_Center', metal: [.55, .58, .78] },
+  bureau: { g: ['Metal_FullWindow'], up: ['Metal_FullWindow'], door: 'DoorFrame_Metal_Single', col: 'Metal', cor: 'Cornice_Metal_Center', metal: [.85, .95, 1.15] },
+  biblio: { g: ['Brick_BottomTrim'], up: ['Brick_Window_Trim_Single'], door: 'DoorFrame_Trim', col: 'Trim', cor: 'Cornice_Trim_Center' },
+  ecole: { g: ['Trim_FirstFloor_Wall'], up: ['Brick_RedWhite_DoubleWindow'], door: 'DoorFrame_Trim', col: 'Trim', cor: 'Cornice_Trim_Center' },
+  trophees: { g: ['Trim_FirstFloor_Wall'], up: ['Trim_Window', 'Trim_Plain_3'], door: 'DoorFrame_Wooden', col: 'Trim', cor: 'Cornice_Trim_Center', trim: [1.08, 1.0, .86] },
+  galerie: { g: ['Trim_FirstFloor_Window_001'], up: ['Trim_Window'], door: 'DoorFrame_Trim', col: 'Trim', cor: 'Cornice_Trim_Center', trim: [1.15, 1.15, 1.15] },
+  cinema: { g: ['Metal_FirstFloor_Window', 'Metal_FirstFloor_Wall'], up: ['Metal_Plain_3'], door: 'DoorFrame_Metal_Single', col: 'Metal', cor: 'Cornice_Metal_Center', metal: [.62, .42, .62] },
+  competences: { g: ['Trim_FirstFloor_Window_001', 'Brick_BottomTrim'], up: ['Brick_Window_CurvedDouble'], door: 'DoorFrame_Trim', col: 'Trim', cor: 'Cornice_Brick_Center' },
+};
+const KIT_W4 = ['Brick_RedWhite_DoubleWindow', 'Brick_Window_CurvedDouble', 'Brick_Inset_Window'];
+function kitMerge(list) { // fusionne des géométries (position, normale, uv) déjà transformées
+  let nv = 0, ni = 0; for (const g of list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+  const P = new Float32Array(nv * 3), Nn = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  let ov = 0, oi = 0;
+  for (const g of list) {
+    const c = g.attributes.position.count, pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv;
+    for (let k = 0; k < c; k++) { const o3 = (ov + k) * 3; P[o3] = pa.getX(k); P[o3 + 1] = pa.getY(k); P[o3 + 2] = pa.getZ(k); if (na) { Nn[o3] = na.getX(k); Nn[o3 + 1] = na.getY(k); Nn[o3 + 2] = na.getZ(k); } if (ua) { U[(ov + k) * 2] = ua.getX(k); U[(ov + k) * 2 + 1] = ua.getY(k); } }
+    if (g.index) { const ix = g.index.array; for (let k = 0; k < ix.length; k++) I[oi + k] = ix[k] + ov; oi += ix.length; } else { for (let k = 0; k < c; k++) I[oi + k] = ov + k; oi += c; }
+    ov += c;
+  }
+  const out = new T.BufferGeometry(); out.setAttribute('position', new T.BufferAttribute(P, 3)); out.setAttribute('normal', new T.BufferAttribute(Nn, 3)); out.setAttribute('uv', new T.BufferAttribute(U, 2)); out.setIndex(new T.BufferAttribute(I, 1));
+  out.computeBoundingSphere(); return out;
+}
+const KIT = { ready: false, parts: {}, mats: {} };
+function kitPiece(name) { // [{geo, mat}] dans le repère de la pièce
+  if (KIT.parts[name]) return KIT.parts[name];
+  const root = KIT.src[name]; if (!root) return (KIT.parts[name] = []);
+  const out = []; root.updateMatrixWorld(true); const inv = new T.Matrix4().copy(root.matrixWorld).invert();
+  root.traverse(o => { if (!o.isMesh) return; const m = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld); out.push({ geo: o.geometry, mat: o.material, m }); });
+  return (KIT.parts[name] = out);
+}
+function kitMat(src, st, lit) {
+  const n = src.name || '';
+  if (/FakeInterior/.test(n)) return lit ? litMat : KIT.dark;
+  if (/Glass/.test(n)) return KIT.glass;
+  const tint = /RedBrick/.test(n) ? st.brick : /MetalConcrete/.test(n) ? st.metal : /Trim/.test(n) ? st.trim : null;
+  const key = n + (tint ? tint.join(',') : '');
+  if (!KIT.mats[key]) { const m = new T.MeshStandardMaterial({ map: src.map, color: tint ? new T.Color(...tint) : new T.Color(1, 1, 1), roughness: .88, metalness: 0 }); m.name = n; seasonize(m, 'roof'); KIT.mats[key] = m; }
+  return KIT.mats[key];
+}
+function kitify(b) {
+  const st = KIT_STYLE[b.id]; if (!st || !b.G) return;
+  const groups = new Map(), seed = mulberry(Math.round(b.x * 13 + b.y * 17)), sy = b.fh / 3, OUT = .205;
+  const place = (name, fi, u, y, out, scy = sy, extraRot = 0) => {
+    const [fx, fz, nz, nx] = b.faces[fi], M4 = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3();
+    let ry; if (nz) { p.set(fx + u, y, fz + nz * out); ry = nz > 0 ? 0 : Math.PI; } else { p.set(fx + nx * out, y, fz - nx * u); ry = nx > 0 ? Math.PI / 2 : -Math.PI / 2; }
+    q.setFromAxisAngle(new T.Vector3(0, 1, 0), ry + extraRot); M4.compose(p, q, new T.Vector3(1, scy, 1));
+    const lit = seed() < .45;
+    for (const pc of kitPiece(name)) { const mat = kitMat(pc.mat, st, lit), g = pc.geo.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(M4, pc.m)); if (!groups.has(mat)) groups.set(mat, []); groups.get(mat).push(g); }
+  };
+  const fl = b.fl, skipFace = b.mural ? b.mural.f : -1;
+  b.faces.forEach(([, , , , len], fi) => {
+    if (fi === skipFace) return;
+    const n = Math.round(len / 2);
+    for (let f = 0; f < fl; f++) {
+      const y = .2 + f * b.fh; if (b.screen && fi === b.doorFace && f > 0) continue;
+      let doorK = -1; if (fi === b.doorFace && f === 0) doorK = clamp(Math.round((b.doorU + len / 2 - 1) / 2), 0, n - 1);
+      for (let k = 0; k < n; k++) {
+        const u = -len / 2 + 1 + k * 2;
+        if (k === doorK) { place(st.door, fi, u, y, OUT); continue; }
+        const set = f === 0 ? st.g : st.up, nm = set[(k + f) % set.length];
+        if (KIT_W4.includes(nm)) { if (k + 1 < n && k + 1 !== doorK) { place(nm, fi, u + 1, y, OUT); k++; continue; } place('Brick_Window_Trim_Single', fi, u, y, OUT); continue; }
+        place(nm, fi, u, y, OUT);
+      }
+      if (f === fl - 1) for (let k = 0; k < n; k++) place(st.cor, fi, -len / 2 + 1 + k * 2, .2 + fl * b.fh, OUT - .005, b.rt === 'hip' ? .45 : .8);
+    }
+  });
+  // colonnes d'angle
+  const cx = b.W / 2 + .1, cz = b.D / 2 + .1;
+  for (const [x, z] of [[cx, cz], [-cx, cz], [cx, -cz], [-cx, -cz]]) for (let f = 0; f < fl; f++) {
+    const nm = st.col + '_Column_' + (f === 0 ? 'Bottom' : f === fl - 1 ? 'Top' : 'Center'), M4 = new T.Matrix4().compose(new T.Vector3(x, .2 + f * b.fh, z), new T.Quaternion(), new T.Vector3(1, sy, 1));
+    for (const pc of kitPiece(nm)) { const mat = kitMat(pc.mat, st, false), g = pc.geo.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(M4, pc.m)); if (!groups.has(mat)) groups.set(mat, []); groups.get(mat).push(g); }
+  }
+  const K = new T.Group(); K.name = 'kit';
+  for (const [mat, list] of groups) { const m = new T.Mesh(kitMerge(list), mat); m.castShadow = mat !== KIT.glass; m.receiveShadow = true; K.add(m); }
+  b.G.add(K); b._kit = K;
+  // l'ancien habillage disparaît, les éléments d'identité passent devant les nouveaux murs
+  for (const m of [b._w, b._gl, b._lt]) if (m) m.visible = false;
+  for (const m of b._fp) { const d = new T.Vector3(0, 0, 1).applyQuaternion(m.quaternion); m.position.addScaledVector(d, .3); }
+  if (b._sign) { const d = new T.Vector3(0, 0, 1).applyQuaternion(b._sign.quaternion); b._sign.position.addScaledVector(d, .32); }
+  if (b._neon) b._neon.scale.set((b.W + .95) / b.W, 1, (b.D + .95) / b.D);
+}
+if (T.GLTFLoader && !FILM.on) new T.GLTFLoader().load('models/megakit.glb', gl => {
+  KIT.src = {}; gl.scene.children.forEach(c => { KIT.src[c.name] = c; });
+  KIT.glass = new T.MeshStandardMaterial({ color: C('#1b2633'), roughness: .1, metalness: .6, transparent: true, opacity: .55 });
+  KIT.dark = new T.MeshStandardMaterial({ color: C('#3a4250'), roughness: .6 });
+  for (const b of LOTS) { try { kitify(b); } catch (e) { console.warn('kit', b.id, e); } }
+  KIT.ready = true;
+}, undefined, e => console.warn('megakit indisponible', e));
 /* modèles 3D KayKit City Builder Bits (CC0, Kay Lousberg) : voitures, feux, mobilier, skyline */
 if (T.GLTFLoader) new T.GLTFLoader().load('models/city.glb', gltf => {
   const lib = {}; gltf.scene.children.forEach(n => { lib[n.name] = n; });
@@ -1768,7 +1895,7 @@ const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZon
 const CITY = TZ.split('/').pop().replace(/_/g, ' ');
 const now = () => FILM.on ? new Date(2026, 11, 20, Math.floor(FILM.hour), Math.round((FILM.hour % 1) * 60)) : fast ? new Date(fastBase + (performance.now() - fastStart) * 240) : new Date();
 const WEATHERS = ['clair', 'nuageux', 'pluie'];
-let weather = 'clair'; // le monde démarre toujours sans pluie
+let weather = 'clair'; // remplacé au démarrage par la météo réelle du visiteur (localClimate)
 const SKYP = {
   night: { top: '#050b22', hor: '#1a2a4f', bot: '#0b1428' }, day: { top: '#2a76de', hor: '#c4e4ff', bot: '#8aa7c4' },
   warm: { top: '#3d4f96', hor: '#ffb07a', bot: '#6b5a6e' }, grey: { top: '#6d7c90', hor: '#c2cbd6', bot: '#8a95a3' },
@@ -2272,22 +2399,21 @@ const Music = {
   async loadList() {
     try { const r = await fetch('music/playlist.json', { cache: 'no-cache' }); if (!r.ok) return; const j = await r.json(); this.list = (j.tracks || j || []).filter(x => x && x.src); } catch { this.list = []; }
   },
-  pool(mode) { // morceaux qui conviennent : le lieu d'abord, puis l'ambiance de promenade
-    // promenade : uniquement l'instrumental (Groove) ; les morceaux chantés seulement pendant une activité
-    if (['morning', 'afternoon', 'evening', 'night', 'mellow', 'rain'].includes(mode)) return []; // promenade : jazz instrumental uniquement
-    const act = this.danceTrack ? 'scene' : this.activity || (this.place && ['cuisine', 'livre'].includes(this.place) ? this.place : null);
-    if (!act) return [];
-    return this.list.filter(x => (x.tags || []).includes(act));
+  pool(mode) { // en activité : son morceau ; partout ailleurs : uniquement Late-Lush Groove, en boucle
+    const rd = typeof $ === 'function' && $('reader') && !$('reader').classList.contains('hide');
+    const act = this.danceTrack ? 'scene' : this.activity || (rd ? 'livre' : null);
+    const tag = act || 'promenade', l = this.list.filter(x => (x.tags || []).includes(tag));
+    return l.length ? l : this.list.filter(x => (x.tags || []).includes('promenade'));
   },
   trackTick() {
     const ac = this.ac, now = ac.currentTime;
     if (!this.list.length) { this.wantTrack = false; return; }
     if (this.hushed || !this.on) { if (this.track && !this.track.el.paused) this.track.el.pause(); return; }
     if (this.track && this.track.el.paused && !this.track.stopping) this.track.el.play().catch(() => { });
-    const mode = this.pickMode(), pool = this.force === 'party' && !this.danceTrack ? [] : this.pool(mode);
+    const mode = this.pickMode(), pool = this.pool(mode);
     if (this.track) {
       const tr0 = this.track, a = tr0.el, ended = a.ended || (a.duration && a.currentTime > a.duration - 1.5);
-      if (ended) { this.pos[tr0.info.src] = 0; this.last = tr0.info; if (pool.length === 1) this.restUntil = now + 75; this.stopTrack(); }
+      if (ended) { this.pos[tr0.info.src] = 0; this.last = tr0.info; if (pool.length === 1 && !(tr0.info.tags || []).includes('promenade')) this.restUntil = now + 75; this.stopTrack(); }
       else if (!pool.includes(tr0.info) && !tr0.stopping) { this.pos[tr0.info.src] = a.currentTime; this.stopTrack(); }
       return;
     }
