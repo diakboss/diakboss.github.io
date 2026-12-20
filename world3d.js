@@ -1485,6 +1485,27 @@ for (const c of VEH) {
 }
 // voitures garées devant les maisons
 HOUSES.forEach((h, i) => { if (i % 2) return; const car = i % 4 ? makeSedan(pick(['#7a8a99', '#8e3b2f', '#3b5f8e'])) : makeBus('#ffd23f'); car.g.position.set(wx(h.x + h.w) + 2.2, 0, wz(h.y + h.d / 2)); car.g.rotation.y = 0; car.g.scale.setScalar(.92); scene.add(car.g); SOLIDX.push([h.x + h.w + .3, h.y + h.d / 2 - 1.3, h.x + h.w + 1.9, h.y + h.d / 2 + 1.3]); });
+
+/* modèles 3D KayKit City Builder Bits (CC0, Kay Lousberg) : voitures, feux, mobilier, skyline */
+if (T.GLTFLoader) new T.GLTFLoader().load('models/city.glb', gltf => {
+  const lib = {}; gltf.scene.children.forEach(n => { lib[n.name] = n; });
+  const inst = (name, sc, x, z, ry = 0, shadow = true) => { const src = lib[name]; if (!src) return null; const o = src.clone(true); o.scale.setScalar(sc); o.position.set(x, 0, z); o.rotation.y = ry; o.traverse(m => { if (m.isMesh) { m.castShadow = shadow; m.receiveShadow = true; } }); scene.add(o); return o; };
+  // nouvelles voitures dans la circulation
+  const add = (name, ax, lane, dir, p0) => { const o = inst(name, 4.6, 0, 0); if (!o) return; scene.remove(o); const g = new T.Group(); o.position.y = .28; g.add(o); const c = { ax, lane, dir, p: p0, g, wh: [], len: 4.4, r: .35 };
+    const pool = new T.Mesh(new T.PlaneGeometry(3.4, 6).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: glowTex, color: C('#fff0c0'), transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false })); pool.position.set(0, .07, c.len / 2 + 3); g.add(pool);
+    c.pool = pool; c.v = 4.5 + Math.random() * 1.5; c.cur = c.v; scene.add(g); VEH.push(c); };
+  add('car_police', 'x', 23.5, -1, 52); add('car_stationwagon', 'y', 24.5, -1, 62); add('car_hatchback', 'x', 24.5, 1, 36); add('car_sedan', 'y', 23.5, 1, -30);
+  // feux tricolores au grand carrefour
+  [[22.25, 22.25, Math.PI], [25.75, 22.25, Math.PI / 2], [25.75, 25.75, 0], [22.25, 25.75, -Math.PI / 2]].forEach(([x, y, r]) => inst('trafficlight_B', 4.6, wx(x), wz(y), r));
+  // bouches d'incendie, poubelles, bennes
+  [[22.3, 14], [25.7, 33], [22.3, 38], [12, 22.3], [36, 25.7], [40, 22.3]].forEach(([x, y]) => inst('firehydrant', 4.2, wx(x) + (x === 22.3 ? -.5 : x === 25.7 ? .5 : 0), wz(y) + (y === 22.3 ? -.5 : y === 25.7 ? .5 : 0)));
+  [[19, 22.0], [30, 22.0], [44, 25.95], [9, 10.2], [33, 10.2]].forEach(([x, y]) => inst('trash_A', 4.5, wx(x), wz(y)));
+  [[39.4, 41.4, 0], [2.6, 20.5, Math.PI / 2], [36.6, 11.2, 0]].forEach(([x, y, r]) => inst('dumpster', 4.4, wx(x), wz(y), r));
+  // skyline du centre-ville au loin (côté nord-ouest), adoucie par la brume
+  const bld = ['building_C', 'building_D', 'building_G', 'building_H', 'building_E', 'building_F'], r = mulberry(77);
+  for (let k = 0; k < 26; k++) { const a = -2.35 + (k / 26) * 1.5 + (r() - .5) * .05, d = 118 + r() * 40; inst(bld[k % bld.length], 9 + r() * 5, Math.cos(a) * d, Math.sin(a) * d, r() * 6, false); }
+  inst('watertower', 9, -72, 60, .4, false);
+}, undefined, () => { });
 function carPos(c) { return c.ax === 'y' ? { x: c.lane, y: c.p } : { x: c.p, y: c.lane }; }
 const inBox = p => p.x > 22.4 && p.x < 25.6 && p.y > 22.4 && p.y < 25.6;
 function updateCars(dt) {
