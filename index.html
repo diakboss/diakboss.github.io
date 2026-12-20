@@ -281,8 +281,18 @@ body.mg #clock,body.mg #camc,body.mg #act,body.mg #joy,body.mg #tourAsk{display:
 @media (max-height:520px){.cr-seats{display:none}.cr-screen{width:min(100%,calc((100vh - 150px) * 16 / 9))}}
 </style>
 <div id="result" class="hide"><div class="hud"><div class="meta" id="resT"></div><div id="resB"></div><div class="meta" id="resS"></div><div class="row2" style="justify-content:center;margin-top:8px"><button class="pill" id="resAgain" data-t="Rejouer">Rejouer</button><button class="pill alt" id="resQuit" data-t="Quitter">Quitter</button></div></div></div>
+<div id="mgUI" class="hide"><div class="hud"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b class="disp" id="mgTitle"></b><span id="mgInfo" class="meta"></span><button class="pill alt" id="mgQuit" data-t="Quitter">Quitter</button></div><div id="mgBody"></div></div></div>
 <div id="rxUI" class="hide"><div class="hud"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b class="disp" id="rxInfo"></b><button class="pill alt" id="rxQuit" data-t="Quitter">Quitter</button></div><button id="rxPad" class="wait">…</button></div></div>
 <style>
+#mgUI{position:fixed;inset:0;z-index:28;display:grid;place-items:center;padding:14px;background:rgba(2,8,24,.6);backdrop-filter:blur(6px)}
+#mgUI .hud{position:static;padding:16px;display:grid;gap:12px;width:min(560px,100%);max-height:calc(100dvh - 28px);overflow:auto}
+#mgBody .q{font:600 clamp(17px,4vw,21px) Nunito,sans-serif;color:#fff;margin:4px 0 2px}
+#mgBody .opts{display:grid;gap:8px}#mgBody .opts button,#mgBody .cards button{border:0;border-radius:14px;padding:13px 14px;font:700 16px Nunito,sans-serif;background:rgba(255,255,255,.12);color:#fff;text-align:left;cursor:pointer;touch-action:manipulation}
+#mgBody .opts button.ok{background:#2fae3a}#mgBody .opts button.ko{background:#b3261e}
+#mgBody .pads{display:grid;grid-template-columns:1fr 1fr;gap:12px}#mgBody .pads button{height:min(22vh,140px);border:0;border-radius:20px;opacity:.55;transition:opacity .12s,transform .12s;touch-action:manipulation;cursor:pointer}#mgBody .pads button.on{opacity:1;transform:scale(1.04)}
+#mgBody .cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}#mgBody .cards button.done{background:#2fae3a;opacity:.6;pointer-events:none}#mgBody .cards button.bad{background:#b3261e}
+#mgBody .steps{display:flex;flex-wrap:wrap;gap:6px;min-height:30px}#mgBody .steps span{background:#2fae3a;color:#fff;border-radius:99px;padding:4px 10px;font:700 13px Nunito,sans-serif}
+#mgBody .bar{height:8px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}#mgBody .bar i{display:block;height:100%;background:#ffb020;width:100%}
 #rxUI{position:fixed;inset:0;z-index:28;display:grid;place-items:center;padding:14px;background:rgba(2,8,24,.55);backdrop-filter:blur(6px)}
 #rxUI .hud{position:static;padding:16px;display:grid;gap:12px;width:min(520px,100%)}
 #rxPad{height:min(52vh,340px);border:0;border-radius:20px;font:700 clamp(22px,5vw,34px) Fredoka,Nunito,sans-serif;color:#fff;touch-action:manipulation}
@@ -308,7 +318,7 @@ body.mg #clock,body.mg #camc,body.mg #act,body.mg #joy,body.mg #tourAsk{display:
   <div class="in">
     <div class="mark" aria-hidden="true"></div>
     <h1 class="disp">Mohamed Diakhaby</h1>
-    <p data-t="Ingénieur · Entrepreneur · Formateur · Développeur de jeux vidéo · Auteur · DJ">Ingénieur · Entrepreneur · Formateur · Développeur de jeux vidéo · Auteur · DJ</p>
+    <p data-t="Ingénieur · Entrepreneur · Formateur · Développeur de jeux vidéo · Auteur">Ingénieur · Entrepreneur · Formateur · Développeur de jeux vidéo · Auteur</p>
     <button class="play" id="play" data-t="Jouer">Jouer</button>
     <button class="ghost langBtn" style="margin-top:4px">EN</button>
     <small data-t="Le ciel suit ton heure locale · musique et sons activés">Le ciel suit ton heure locale · musique et sons activés</small>
@@ -538,7 +548,7 @@ video{width:100%;border-radius:16px;background:#000;display:block}
   <div class="card"><h3>À l’affiche</h3>
     <div class="cine"><figure><video controls preload="metadata" playsinline poster="img/momo-150.jpg" src="vid/legend-of-momo.mp4"></video><figcaption><b>The Legend of Momo</b> · bande-annonce de mon deuxième jeu</figcaption></figure>
     <figure><video controls preload="metadata" playsinline poster="img/runaway-editeur.jpg" src="vid/runaway-dev.mp4"></video><figcaption><b>Runaway</b> · les coulisses de mon premier jeu</figcaption></figure>
-    <figure><video controls preload="metadata" playsinline poster="img/dj-poster.jpg" src="vid/dj.mp4"></video><figcaption><b>DJ set</b> · aux platines</figcaption></figure></div>
+    <figure><video controls preload="metadata" playsinline poster="img/dj-poster.jpg" src="vid/dj.mp4"></video><figcaption><b>DJ set</b> · soirée Artnime</figcaption></figure></div>
     <p class="meta">La musique du quartier se met en pause pendant la séance.</p></div>
 </template>
 <template id="t-cinema-en">
@@ -546,7 +556,7 @@ video{width:100%;border-radius:16px;background:#000;display:block}
   <div class="card"><h3>Now showing</h3>
     <div class="cine"><figure><video controls preload="metadata" playsinline poster="img/momo-150.jpg" src="vid/legend-of-momo.mp4"></video><figcaption><b>The Legend of Momo</b> · trailer of my second game</figcaption></figure>
     <figure><video controls preload="metadata" playsinline poster="img/runaway-editeur.jpg" src="vid/runaway-dev.mp4"></video><figcaption><b>Runaway</b> · behind the scenes of my first game</figcaption></figure>
-    <figure><video controls preload="metadata" playsinline poster="img/dj-poster.jpg" src="vid/dj.mp4"></video><figcaption><b>DJ set</b> · on the decks</figcaption></figure></div>
+    <figure><video controls preload="metadata" playsinline poster="img/dj-poster.jpg" src="vid/dj.mp4"></video><figcaption><b>DJ set</b> · Artnime night</figcaption></figure></div>
     <p class="meta">The neighbourhood music pauses during the screening.</p></div>
 </template>
 <style>.cine{display:grid;gap:14px}.cine figure{margin:0;background:#0b0a10;border-radius:14px;overflow:hidden}.cine video{width:100%;max-height:420px;display:block;background:#000;object-fit:contain}.cine figcaption{padding:9px 12px;font-size:14px;color:#e8e2f4}</style>
@@ -567,7 +577,7 @@ video{width:100%;border-radius:16px;background:#000;display:block}
 </template>
 
 <template id="t-scene">
-  <div class="card"><h3>Scène DJ</h3><p>Il m’arrive d’être DJ : musique et danse font partie de mes passions. Ce soir, c’est moi aux platines. Lance la fête : les habitants viennent danser et la mélodie accélère pendant une minute.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="dancePlay">Battle de danse</button><button class="btn" id="party" style="background:rgba(255,255,255,.12);color:#fff;box-shadow:none">Lancer la fête</button></div><video controls preload="metadata" playsinline poster="img/dj-poster.jpg" src="vid/dj.mp4" style="max-height:460px;object-fit:contain;margin-top:12px"></video><p class="meta" style="margin-top:6px">Aux platines.</p><p class="meta" style="margin-top:10px">Battle de danse : appuie sur les flèches (ou touche les colonnes) au moment où les notes arrivent en bas.</p></div>
+  <div class="card"><h3>Scène DJ</h3><p>Je passe derrière les platines uniquement lors des soirées du club Artnime : c’est là, et seulement là, que je fais le DJ. Lance la fête : les habitants viennent danser et la mélodie accélère pendant une minute.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="dancePlay">Battle de danse</button><button class="btn" id="party" style="background:rgba(255,255,255,.12);color:#fff;box-shadow:none">Lancer la fête</button></div><video controls preload="metadata" playsinline poster="img/dj-poster.jpg" src="vid/dj.mp4" style="max-height:460px;object-fit:contain;margin-top:12px"></video><p class="meta" style="margin-top:6px">Aux platines, lors d’une soirée Artnime.</p><p class="meta" style="margin-top:10px">Battle de danse : appuie sur les flèches (ou touche les colonnes) au moment où les notes arrivent en bas.</p></div>
 </template>
 
 <template id="t-trophees">
@@ -695,7 +705,7 @@ video{width:100%;border-radius:16px;background:#000;display:block}
   </div>
 </template>
 <template id="t-scene-en">
-  <div class="card"><h3>DJ stage</h3><p>I sometimes DJ: music and dance are among my passions. Tonight I’m on the decks. Start the party and the residents come to dance while the music speeds up for a minute.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="dancePlay">Dance battle</button><button class="btn" id="party" style="background:rgba(255,255,255,.12);color:#fff;box-shadow:none">Start the party</button></div><video controls preload="metadata" playsinline poster="img/dj-poster.jpg" src="vid/dj.mp4" style="max-height:460px;object-fit:contain;margin-top:12px"></video><p class="meta" style="margin-top:6px">On the decks.</p><p class="meta" style="margin-top:10px">Dance battle: press the arrow keys (or tap the columns) when the notes reach the bottom.</p></div>
+  <div class="card"><h3>DJ stage</h3><p>I only DJ at Artnime club nights: that’s the one place where I get behind the decks. Start the party and the residents come to dance while the music speeds up for a minute.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="dancePlay">Dance battle</button><button class="btn" id="party" style="background:rgba(255,255,255,.12);color:#fff;box-shadow:none">Start the party</button></div><video controls preload="metadata" playsinline poster="img/dj-poster.jpg" src="vid/dj.mp4" style="max-height:460px;object-fit:contain;margin-top:12px"></video><p class="meta" style="margin-top:6px">On the decks at an Artnime night.</p><p class="meta" style="margin-top:10px">Dance battle: press the arrow keys (or tap the columns) when the notes reach the bottom.</p></div>
 </template>
 <template id="t-terrain-en">
   <div class="card"><h3>Basketball court</h3><p>Basketball is one of my hobbies. Residents come to play at all hours — even at night, under the streetlights.</p><button class="btn" id="basketPlay">Play: free throws</button><p class="meta" style="margin-top:10px">Click (or Space) once to aim, a second time for power. Aim for the green. 10 shots.</p></div>
@@ -733,33 +743,33 @@ video{width:100%;border-radius:16px;background:#000;display:block}
   <div class="card"><h3>Gym en plein air</h3><p>La gym fait partie de mes centres d’intérêt : rester en forme aide à tenir le rythme entre l’entreprise, la formation et la création.</p><button class="btn" id="gymPlay">Circuit : développé couché, pompes, squats</button></div>
 </template>
 <template id="t-atelier">
-  <div class="card"><h3>Infographie et animation</h3><p>Le design et l’animation sont mes terrains de jeu créatifs. J’ai aussi formé des apprenants aux effets visuels et au compositing sur After Effects et Premiere.</p><div class="chips"><span>Photoshop</span><span>After Effects</span><span>Premiere Pro</span><span>Lightroom</span><span>Canva</span><span>Effets visuels</span><span>Compositing</span></div></div>
+  <div class="card"><h3>Infographie et animation</h3><p>Le design et l’animation sont mes terrains de jeu créatifs. J’ai aussi formé des apprenants aux effets visuels et au compositing sur After Effects et Premiere.</p><div class="chips"><span>Photoshop</span><span>After Effects</span><span>Premiere Pro</span><span>Lightroom</span><span>Canva</span><span>Effets visuels</span><span>Compositing</span></div><button class="btn" id="atelierPlay" style="margin-top:12px">Jouer : mémoire des couleurs</button></div>
 </template>
 <template id="t-arcade">
   <div class="card"><h3>Les jeux vidéo</h3><p>Les jeux vidéo, je les joue en tournoi et je les crée : Runaway et The Legend of Momo sont nés de cette passion.</p><button class="btn" id="arcadePlay">Jouer : test de réflexes</button></div>
   <div class="card"><h3>Tournois</h3><div class="gal"><figure><img src="img/ph-18.jpg" alt="Photo de groupe sous un panneau Félicitations aux vainqueurs"><figcaption>« Félicitations aux vainqueurs »</figcaption></figure><figure><img src="img/att/att-04.jpg" alt="Certificat de participation au tournoi Fes Fighter Z"><figcaption><b>Fes Fighter Z</b> · participation au tournoi, Fès, 2021</figcaption></figure><figure><img src="img/ph-14.jpg" alt="Salle d'événement avec écrans"><figcaption>Événement</figcaption></figure></div></div>
 </template>
 <template id="t-manga">
-  <div class="card"><h3>Manga et animé</h3><p>Membre du club Artnime : manga, animé et culture japonaise — d’ailleurs, j’apprends le japonais.</p><div class="gal"><figure><img src="img/ph-05.jpg" alt="Mohamed Diakhaby avec un ami en t-shirt manga, un certificat à la main"><figcaption>Entre passionnés</figcaption></figure></div></div>
+  <div class="card"><h3>Manga et animé</h3><p>Membre du club Artnime : manga, animé et culture japonaise — d’ailleurs, j’apprends le japonais. C’est aussi aux soirées Artnime que je passe derrière les platines.</p><button class="btn" id="mangaPlay">Jouer : quiz manga et japonais</button><div class="gal"><figure><img src="img/ph-05.jpg" alt="Mohamed Diakhaby avec un ami en t-shirt manga, un certificat à la main"><figcaption>Entre passionnés</figcaption></figure></div></div>
 </template>
 <template id="t-cuisine">
-  <div class="card"><h3>La cuisine</h3><p>La cuisine fait partie de mes centres d’intérêt. Ici, on partage un repas entre voisins — installe-toi, le chef est aux fourneaux.</p></div>
+  <div class="card"><h3>La cuisine</h3><p>La cuisine fait partie de mes centres d’intérêt. Ici, on partage un repas entre voisins — installe-toi, le chef est aux fourneaux.</p><button class="btn" id="cuisinePlay">Jouer : la recette dans l’ordre</button></div>
 </template>
 <template id="t-gym-en">
   <div class="card"><h3>Outdoor gym</h3><p>Fitness is one of my interests: staying in shape helps me keep up between business, training and creating.</p><button class="btn" id="gymPlay">Circuit: bench press, push-ups, squats</button></div>
 </template>
 <template id="t-atelier-en">
-  <div class="card"><h3>Graphic design and animation</h3><p>Design and animation are my creative playground. I have also trained learners in visual effects and compositing with After Effects and Premiere.</p><div class="chips"><span>Photoshop</span><span>After Effects</span><span>Premiere Pro</span><span>Lightroom</span><span>Canva</span><span>Visual effects</span><span>Compositing</span></div></div>
+  <div class="card"><h3>Graphic design and animation</h3><p>Design and animation are my creative playground. I have also trained learners in visual effects and compositing with After Effects and Premiere.</p><div class="chips"><span>Photoshop</span><span>After Effects</span><span>Premiere Pro</span><span>Lightroom</span><span>Canva</span><span>Visual effects</span><span>Compositing</span></div><button class="btn" id="atelierPlay" style="margin-top:12px">Play: colour memory</button></div>
 </template>
 <template id="t-arcade-en">
   <div class="card"><h3>Video games</h3><p>I play video games in tournaments and I make them: Runaway and The Legend of Momo grew out of that passion.</p><button class="btn" id="arcadePlay">Play: reflex test</button></div>
   <div class="card"><h3>Tournaments</h3><div class="gal"><figure><img src="img/ph-18.jpg" alt="Group photo under a Congratulations to the winners banner"><figcaption>“Félicitations aux vainqueurs” (congratulations to the winners)</figcaption></figure><figure><img src="img/att/att-04.jpg" alt="Fes Fighter Z tournament participation certificate"><figcaption><b>Fes Fighter Z</b> · tournament participant, Fez, 2021</figcaption></figure><figure><img src="img/ph-14.jpg" alt="Event hall with screens"><figcaption>Event</figcaption></figure></div></div>
 </template>
 <template id="t-manga-en">
-  <div class="card"><h3>Manga and anime</h3><p>Member of the Artnime club: manga, anime and Japanese culture — I’m also learning Japanese.</p><div class="gal"><figure><img src="img/ph-05.jpg" alt="Mohamed Diakhaby with a friend in a manga t-shirt, holding a certificate"><figcaption>Among fans</figcaption></figure></div></div>
+  <div class="card"><h3>Manga and anime</h3><p>Member of the Artnime club: manga, anime and Japanese culture — I’m also learning Japanese. Artnime nights are also where I DJ.</p><button class="btn" id="mangaPlay">Play: manga &amp; Japanese quiz</button><div class="gal"><figure><img src="img/ph-05.jpg" alt="Mohamed Diakhaby with a friend in a manga t-shirt, holding a certificate"><figcaption>Among fans</figcaption></figure></div></div>
 </template>
 <template id="t-cuisine-en">
-  <div class="card"><h3>Cooking</h3><p>Cooking is one of my interests. Here, neighbours share a meal — take a seat, the chef is at the grill.</p></div>
+  <div class="card"><h3>Cooking</h3><p>Cooking is one of my interests. Here, neighbours share a meal — take a seat, the chef is at the grill.</p><button class="btn" id="cuisinePlay">Play: recipe in order</button></div>
 </template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
 <script src="vendor/post.min.js"></script>

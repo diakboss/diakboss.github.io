@@ -1455,7 +1455,7 @@ function makeMarker(color) {
 /* ---------------- habitants ---------------- */
 const NAMES = ['Aïssatou', 'Mamadou', 'Fatoumata', 'Ibrahima', 'Kadiatou', 'Ousmane', 'Mariama', 'Alpha', 'Hawa', 'Sékou', 'Binta', 'Thierno', 'Djénabou', 'Lansana', 'Nènè', 'Abdoulaye', 'Khadija', 'Moussa', 'Aminata', 'Boubacar', 'Yasmine', 'Karim', 'Salimata', 'Cheick', 'Nafi', 'Idrissa', 'Rokia', 'Souleymane', 'Inès', 'Lucas'];
 const HELLO = ['Salut !', 'Salam !', 'Bonjour !', 'I ni ce !', 'Jam waali ?', 'On jaraama !', 'Ça va ?', 'Wesh !'];
-const LINES = ['Tu as joué à The Legend of Momo ?', 'Runaway, c’était son premier jeu !', 'Je lis Les Cinq Royaumes…', 'Momo Diak porte cinq forces !', 'La tour, c’est toute sa carrière', 'On fait un basket ?', 'Il parle aussi japonais !', 'Ce soir, c’est lui le DJ !', 'L’université, c’est par là', 'Tu as vu la galerie photo ?', 'Il a présidé la communauté guinéenne de Fès', 'Tu as vu ses trophées ?', 'Il fait du basket et de la gym', 'Ses compétences sont au centre, là-bas', 'Attention aux pigeons !'];
+const LINES = ['Tu as joué à The Legend of Momo ?', 'Runaway, c’était son premier jeu !', 'Je lis Les Cinq Royaumes…', 'Momo Diak porte cinq forces !', 'La tour, c’est toute sa carrière', 'On fait un basket ?', 'Il parle aussi japonais !', 'Aux soirées Artnime, c’est lui aux platines !', 'L’université, c’est par là', 'Tu as vu la galerie photo ?', 'Il a présidé la communauté guinéenne de Fès', 'Tu as vu ses trophées ?', 'Il fait du basket et de la gym', 'Ses compétences sont au centre, là-bas', 'Attention aux pigeons !'];
 const ICONS = ['heart', 'note', 'ball', 'book', 'pad', 'star'];
 const TIPS = { maison: 'Passe à la Maison Diakhaby !', studio: 'Le studio de jeux vidéo est génial', bureau: 'Monte dans la tour d’affaires', biblio: 'La bibliothèque a son roman', galerie: 'Les photos sont à la galerie', trophees: 'Va voir la Salle des trophées !', competences: 'Regarde ses compétences' };
 let HOUR = 12, NIGHT = 0, LIT = 0, RAIN = false, party = 0;
@@ -2142,6 +2142,7 @@ function openLot(id) {
   const rb = body.querySelector('#readBtn'); if (rb) rb.onclick = openReader;
   const gp = body.querySelector('#gymPlay'); if (gp) gp.onclick = gymStart;
   const ap = body.querySelector('#arcadePlay'); if (ap) ap.onclick = rxStart;
+  for (const [id, fn] of [['#atelierPlay', () => simonStart()], ['#mangaPlay', () => quizStart()], ['#cuisinePlay', () => recipeStart()]]) { const b = body.querySelector(id); if (b) b.onclick = fn; }
   if (id === 'livre') wireGB(body);
   body.querySelectorAll('video').forEach(v => { v.addEventListener('play', () => Music.hush(true)); v.addEventListener('pause', () => Music.hush(false)); v.addEventListener('ended', () => Music.hush(false)); });
   lastFocus = document.activeElement;
@@ -2668,7 +2669,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, String(v)); } catch {} }
 /* ---------------- langues ---------------- */
 let LANG = (() => { const v = lsGet('qd-lang'); if (v === 'fr' || v === 'en') return v; return /^fr/i.test(navigator.language || 'fr') ? 'fr' : 'en'; })();
 const EN = {
-  'Jouer': 'Play', 'Ingénieur · Entrepreneur · Formateur · Développeur de jeux vidéo · Auteur · DJ': 'Engineer · Entrepreneur · Trainer · Game developer · Author · DJ',
+  'Jouer': 'Play', 'Ingénieur · Entrepreneur · Formateur · Développeur de jeux vidéo · Auteur': 'Engineer · Entrepreneur · Trainer · Game developer · Author · DJ',
   'Le ciel suit ton heure locale · musique et sons activés': 'The sky follows your local time · music and sound on',
   'Crée ton avatar': 'Create your avatar', 'Il te représentera dans le quartier.': 'It will represent you in the neighbourhood.',
   'Prénom': 'Name', 'Visage': 'Look', 'Coiffure': 'Hair', 'Tenue': 'Outfit', 'Silhouette': 'Build', 'Teint': 'Skin tone', 'Coupe': 'Style', 'Couleur': 'Colour', 'Style': 'Style',
@@ -2694,7 +2695,7 @@ const lotName = id => lotInfo(id)[0];
 const HAIRS_EN = ['Short', 'Afro', 'Braids', 'Bun', 'Fade', 'Cap', 'Locs', 'Ponytail', 'Headscarf', 'Flat cap'];
 const OUTS_EN = ['T-shirt & jeans', 'Boubou', 'Vest & shirt', 'Dress', 'Hoodie', 'Sport', 'Denim jacket'];
 const HELLO_EN = ['Hi!', 'Salam!', 'Hello!', 'I ni ce!', 'Jam waali?', 'On jaraama!', 'How are you?', 'Hey!'];
-const LINES_EN = ['Have you played The Legend of Momo?', 'Runaway was his first game!', 'I’m reading The Five Kingdoms…', 'Momo Diak carries five forces!', 'The tower is his whole career', 'Fancy some basketball?', 'He speaks Japanese too!', 'Tonight he’s the DJ!', 'The university is that way', 'Seen the photo gallery?', 'He led the Guinean community in Fez', 'Seen his awards?', 'Watch out for the pigeons!', 'Try the free-throw game!'];
+const LINES_EN = ['Have you played The Legend of Momo?', 'Runaway was his first game!', 'I’m reading The Five Kingdoms…', 'Momo Diak carries five forces!', 'The tower is his whole career', 'Fancy some basketball?', 'He speaks Japanese too!', 'At Artnime nights, he’s on the decks!', 'The university is that way', 'Seen the photo gallery?', 'He led the Guinean community in Fez', 'Seen his awards?', 'Watch out for the pigeons!', 'Try the free-throw game!'];
 const TIPS_EN = { maison: 'Drop by the Diakhaby House!', studio: 'The game studio is great', bureau: 'Go up the business tower', biblio: 'The library has his novel', galerie: 'Photos are in the gallery', trophees: 'Go see the hall of awards!', competences: 'Check out his skills' };
 const tHELLO = () => LANG === 'en' ? HELLO_EN : HELLO, tLINES = () => LANG === 'en' ? LINES_EN : LINES, tTIPS = () => LANG === 'en' ? TIPS_EN : TIPS;
 function applyLang() {
@@ -2713,8 +2714,8 @@ mo.av.extra = { glasses: true, beard: true }; mo.setLook(mo.look);
 mo.think = function () { if (TOUR.on || FILM.on) { this.timer = 1; return; } const b = pick(LOTS); this.go({ x: b.door.x + (b.face !== 'x' ? 1.2 : 0), y: b.door.y + (b.face === 'x' ? 1.2 : 0) }, { type: 'hang' }); };
 const TOUR_STOPS = ['maison', 'bureau', 'ecole', 'competences', 'studio', 'biblio', 'trophees', 'galerie', 'scene'];
 const TOUR_TXT = {
-  fr: { maison: 'Ici, c’est chez moi. Ingénieur en informatique de gestion, je relie la technique, le visuel et le commercial.', bureau: 'Ma carrière : d’un stage à Fès jusqu’à la direction générale de VitalLink Technologie, à Conakry.', ecole: 'J’ai fait ma licence puis mon master en informatique de gestion à l’EPSIEL, à Fès.', competences: 'Code, design, gestion de projet, prise de parole… tout ce que je sais faire est rangé ici.', studio: 'Cette année, j’ai sorti deux jeux : Runaway, mon premier, puis The Legend of Momo.', biblio: 'Mon roman, Les Cinq Royaumes : l’histoire de Momo Diak, illustrée de 46 images.', trophees: 'Mes distinctions, et mon engagement à la tête de la communauté guinéenne de Fès.', galerie: 'Quelques moments sur le terrain, avec les équipes.', scene: 'Et parfois, le soir, je passe derrière les platines. Mes autres passions ont chacune leur espace : la gym, l’atelier créatif, l’arcade, le coin manga et la cuisine. À toi de jouer !' },
-  en: { maison: 'This is my home. As a business IT engineer, I bridge tech, visuals and sales.', bureau: 'My career: from an internship in Fez to CEO of VitalLink Technologie in Conakry.', ecole: 'I did my bachelor’s and master’s in business IT at EPSIEL, in Fez.', competences: 'Code, design, project management, public speaking… everything I can do lives here.', studio: 'This year I released two games: Runaway, my first, then The Legend of Momo.', biblio: 'My novel, The Five Kingdoms: the story of Momo Diak, with 46 illustrations.', trophees: 'My awards, and my time leading the Guinean community in Fez.', galerie: 'A few moments in the field, with the teams.', scene: 'And some evenings, I play DJ. My other passions each have their own space: the gym, the creative studio, the arcade, the manga corner and the kitchen. Your turn to play!' },
+  fr: { maison: 'Ici, c’est chez moi. Ingénieur en informatique de gestion, je relie la technique, le visuel et le commercial.', bureau: 'Ma carrière : d’un stage à Fès jusqu’à la direction générale de VitalLink Technologie, à Conakry.', ecole: 'J’ai fait ma licence puis mon master en informatique de gestion à l’EPSIEL, à Fès.', competences: 'Code, design, gestion de projet, prise de parole… tout ce que je sais faire est rangé ici.', studio: 'Cette année, j’ai sorti deux jeux : Runaway, mon premier, puis The Legend of Momo.', biblio: 'Mon roman, Les Cinq Royaumes : l’histoire de Momo Diak, illustrée de 46 images.', trophees: 'Mes distinctions, et mon engagement à la tête de la communauté guinéenne de Fès.', galerie: 'Quelques moments sur le terrain, avec les équipes.', scene: 'Aux soirées du club Artnime, et seulement là, je passe derrière les platines. Mes autres passions ont chacune leur espace : la gym, l’atelier créatif, l’arcade, le coin manga et la cuisine. À toi de jouer !' },
+  en: { maison: 'This is my home. As a business IT engineer, I bridge tech, visuals and sales.', bureau: 'My career: from an internship in Fez to CEO of VitalLink Technologie in Conakry.', ecole: 'I did my bachelor’s and master’s in business IT at EPSIEL, in Fez.', competences: 'Code, design, project management, public speaking… everything I can do lives here.', studio: 'This year I released two games: Runaway, my first, then The Legend of Momo.', biblio: 'My novel, The Five Kingdoms: the story of Momo Diak, with 46 illustrations.', trophees: 'My awards, and my time leading the Guinean community in Fez.', galerie: 'A few moments in the field, with the teams.', scene: 'At Artnime club nights, and only there, I get behind the decks. My other passions each have their own space: the gym, the creative studio, the arcade, the manga corner and the kitchen. Your turn to play!' },
 };
 let TOUR = { on: false, i: 0, state: '' };
 const stopPos = id => { const b = LOTS.find(l => l.id === id); if (b) return { x: b.door.x + (b.face !== 'x' ? 1.1 : 0), y: b.door.y + (b.face === 'x' ? 1.1 : 0) }; const sp = SPOTS[id]; return { x: sp.x - (sp.zone ? 0 : 1), y: sp.y - (sp.zone ? 0 : .8) }; };
@@ -3148,6 +3149,99 @@ function gyQuit() { Music.activity = null; document.body.classList.remove('mg');
 $('gyGo').addEventListener('pointerdown', e => { e.preventDefault(); gyPress(); });
 $('gyQuit').onclick = () => { GY.on = false; gyQuit(); };
 addEventListener('keydown', e => { if (GY.on && (e.code === 'Space' || e.key === 'Enter')) { e.preventDefault(); e.stopPropagation(); gyPress(); } }, true);
+/* ---------------- nouveaux jeux : atelier (mémoire des couleurs), manga (quiz), cuisine (recette) ---------------- */
+let MG = { on: false };
+const mgEN = () => LANG === 'en';
+function mgOpen(title, act) {
+  hideLot(); MG = { on: true, timers: [] }; Music.activity = act || null; document.body.classList.add('mg');
+  $('mgTitle').textContent = title; $('mgInfo').textContent = ''; $('mgBody').innerHTML = ''; $('mgUI').classList.remove('hide');
+}
+function mgClose() { MG.on = false; (MG.timers || []).forEach(clearTimeout); clearInterval(MG.iv); Music.activity = null; document.body.classList.remove('mg'); $('mgUI').classList.add('hide'); }
+function mgLater(fn, ms) { const id = setTimeout(() => MG.on && fn(), ms); MG.timers.push(id); }
+function mgEnd(title, big, detail, again) { mgClose(); showResult(title, big, detail, again, () => {}); }
+$('mgQuit').onclick = mgClose;
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* atelier : mémoire des couleurs, comme un Simon aux couleurs du wax */
+const SIMON_C = ['#e5484d', '#ffb020', '#1f9e88', '#3a6fb0'];
+function simonStart() {
+  mgOpen(mgEN() ? 'Colour memory' : 'Mémoire des couleurs');
+  $('mgBody').innerHTML = `<p class="meta">${mgEN() ? 'Watch the colours light up, then repeat the sequence. It gets one colour longer each round.' : 'Regarde les couleurs s’allumer, puis refais la séquence. Elle s’allonge d’une couleur à chaque manche.'}</p><div class="pads">${SIMON_C.map((c, i) => `<button data-i="${i}" style="background:${c}" aria-label="${i + 1}"></button>`).join('')}</div>`;
+  MG.seq = []; MG.pos = 0; MG.lock = true;
+  $('mgBody').querySelectorAll('.pads button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); simonHit(+b.dataset.i); }));
+  mgLater(simonRound, 700);
+}
+function simonFlash(i, ms = 380) { const b = $('mgBody').querySelectorAll('.pads button')[i]; if (!b) return; b.classList.add('on'); if (Music.ac && Music.on) Music.marimba([72, 76, 79, 84][i], Music.ac.currentTime + .01, .16); mgLater(() => b.classList.remove('on'), ms); }
+function simonRound() {
+  MG.seq.push(Math.floor(Math.random() * 4)); MG.pos = 0; MG.lock = true;
+  $('mgInfo').textContent = (mgEN() ? 'Round ' : 'Manche ') + MG.seq.length;
+  const step = Math.max(300, 620 - MG.seq.length * 25);
+  MG.seq.forEach((c, k) => mgLater(() => simonFlash(c, step * .7), 300 + k * step));
+  mgLater(() => { MG.lock = false; }, 300 + MG.seq.length * step);
+}
+function simonHit(i) {
+  if (!MG.on || MG.lock) return; simonFlash(i, 200);
+  if (i !== MG.seq[MG.pos]) {
+    const lvl = MG.seq.length - 1, best = Math.max(lvl, +(lsGet('qd-simon') || 0)); lsSet('qd-simon', best); MG.lock = true;
+    return mgLater(() => mgEnd(mgEN() ? 'Colour memory' : 'Mémoire des couleurs', lvl + (mgEN() ? ' colours' : ' couleurs'), (mgEN() ? 'Longest sequence remembered · Best: ' : 'Plus longue séquence retenue · Record : ') + best, simonStart), 350);
+  }
+  MG.pos++; if (MG.pos >= MG.seq.length) { MG.lock = true; mgLater(simonRound, 700); }
+}
+
+/* manga : quiz manga, animé et japonais */
+const QUIZ = [
+  ['Comment dit-on « merci » en japonais ?', 'How do you say “thank you” in Japanese?', ['Arigatō', 'Konnichiwa', 'Sayōnara', 'Sumimasen']],
+  ['Que veut dire « konnichiwa » ?', 'What does “konnichiwa” mean?', [['Bonjour', 'Hello'], ['Au revoir', 'Goodbye'], ['Merci', 'Thank you'], ['Bonne nuit', 'Good night']]],
+  ['Dans quel sens se lit traditionnellement un manga ?', 'Which way is a manga traditionally read?', [['De droite à gauche', 'Right to left'], ['De gauche à droite', 'Left to right'], ['De bas en haut', 'Bottom to top'], ['En spirale', 'In a spiral']]],
+  ['Qui a créé One Piece ?', 'Who created One Piece?', ['Eiichirō Oda', 'Masashi Kishimoto', 'Akira Toriyama', 'Hayao Miyazaki']],
+  ['Qui a créé Dragon Ball ?', 'Who created Dragon Ball?', ['Akira Toriyama', 'Eiichirō Oda', 'Rumiko Takahashi', 'Tite Kubo']],
+  ['Qui a créé Naruto ?', 'Who created Naruto?', ['Masashi Kishimoto', 'Akira Toriyama', 'Eiichirō Oda', 'Hajime Isayama']],
+  ['Quel studio a réalisé « Le Voyage de Chihiro » ?', 'Which studio made “Spirited Away”?', ['Studio Ghibli', 'Toei Animation', 'MAPPA', 'Kyoto Animation']],
+  ['Dans Naruto, comment s’appelle le village caché de la Feuille ?', 'In Naruto, what is the Hidden Leaf Village called?', ['Konoha', 'Suna', 'Kiri', 'Kumo']],
+  ['Un « sensei », c’est…', 'A “sensei” is…', [['Un professeur, un maître', 'A teacher, a master'], ['Un élève', 'A student'], ['Un plat de riz', 'A rice dish'], ['Un sabre', 'A sword']]],
+  ['Combien de caractères de base compte l’alphabet hiragana ?', 'How many basic characters does hiragana have?', ['46', '26', '12', '100']],
+  ['Quelle est la plus haute montagne du Japon ?', 'What is Japan’s highest mountain?', [['Le mont Fuji', 'Mount Fuji'], ['Le mont Aso', 'Mount Aso'], ['Le mont Takao', 'Mount Takao'], ['Le Kilimandjaro', 'Kilimanjaro']]],
+  ['Que veut dire « sayōnara » ?', 'What does “sayōnara” mean?', [['Au revoir', 'Goodbye'], ['Bonjour', 'Hello'], ['S’il te plaît', 'Please'], ['Bon appétit', 'Enjoy your meal']]],
+];
+function quizStart() {
+  mgOpen(mgEN() ? 'Artnime quiz' : 'Quiz Artnime');
+  MG.qs = shuffle(QUIZ).slice(0, 8); MG.k = 0; MG.score = 0; quizShow();
+}
+function quizShow() {
+  const q = MG.qs[MG.k], en = mgEN(), good = q[2][0], lab = o => Array.isArray(o) ? o[en ? 1 : 0] : o;
+  $('mgInfo').textContent = `${MG.k + 1} / ${MG.qs.length} · ${MG.score} pts`;
+  $('mgBody').innerHTML = `<p class="q">${en ? q[1] : q[0]}</p><div class="opts">${shuffle(q[2]).map(o => `<button data-ok="${o === good ? 1 : 0}">${lab(o)}</button>`).join('')}</div>`;
+  $('mgBody').querySelectorAll('.opts button').forEach(b => b.onclick = () => {
+    if (MG.answered) return; MG.answered = true; const ok = b.dataset.ok === '1';
+    b.classList.add(ok ? 'ok' : 'ko'); if (!ok) $('mgBody').querySelector('[data-ok="1"]').classList.add('ok'); else { MG.score++; Music.blip && Music.blip(1.5); }
+    mgLater(() => { MG.answered = false; MG.k++; if (MG.k < MG.qs.length) return quizShow(); const best = Math.max(MG.score, +(lsGet('qd-quiz') || 0)); lsSet('qd-quiz', best); mgEnd(en ? 'Artnime quiz' : 'Quiz Artnime', `${MG.score} / ${MG.qs.length}`, (en ? 'Right answers · Best: ' : 'Bonnes réponses · Record : ') + best, quizStart); }, 1000);
+  });
+}
+
+/* cuisine : remettre la recette dans l'ordre avant la fin du temps */
+const RECIPES = [
+  [['Thé à la menthe de Fès', 'Fez mint tea'], [['Rincer le thé vert à l’eau chaude', 'Rinse the green tea with hot water'], ['Ajouter la menthe fraîche', 'Add fresh mint'], ['Ajouter le sucre', 'Add the sugar'], ['Verser l’eau bouillante', 'Pour in boiling water'], ['Laisser infuser', 'Let it brew'], ['Servir en versant de haut', 'Pour from high up to serve']]],
+  [['Riz gras', 'Riz gras (party rice)'], [['Chauffer l’huile', 'Heat the oil'], ['Faire revenir la viande', 'Brown the meat'], ['Ajouter les oignons', 'Add the onions'], ['Ajouter la tomate concentrée', 'Add the tomato paste'], ['Ajouter les légumes et l’eau', 'Add vegetables and water'], ['Verser le riz', 'Add the rice'], ['Cuire à couvert', 'Cook covered']]],
+  [['Sauce arachide', 'Peanut sauce'], [['Faire revenir la viande', 'Brown the meat'], ['Ajouter les oignons', 'Add the onions'], ['Ajouter la tomate', 'Add the tomato'], ['Délayer la pâte d’arachide', 'Stir in the peanut paste'], ['Ajouter l’eau et les légumes', 'Add water and vegetables'], ['Laisser mijoter', 'Let it simmer'], ['Servir avec du riz', 'Serve with rice']]],
+];
+function recipeStart() {
+  const en = mgEN(), R = RECIPES[Math.floor(Math.random() * RECIPES.length)], steps = R[1].map(s => s[en ? 1 : 0]);
+  mgOpen(en ? 'Recipe in order' : 'La recette dans l’ordre', 'cuisine');
+  MG.steps = steps; MG.k = 0; MG.err = 0; MG.t0 = performance.now(); MG.lim = 8 + steps.length * 4;
+  $('mgBody').innerHTML = `<p class="q">${R[0][en ? 1 : 0]}</p><p class="meta">${en ? 'Tap the steps in the right order before time runs out.' : 'Touche les étapes dans le bon ordre avant la fin du temps.'}</p><div class="bar"><i id="mgBar"></i></div><div class="steps" id="mgDone"></div><div class="cards">${shuffle(steps.map((s, i) => [s, i])).map(([s, i]) => `<button data-i="${i}">${s}</button>`).join('')}</div>`;
+  $('mgBody').querySelectorAll('.cards button').forEach(b => b.onclick = () => recipeTap(b));
+  MG.iv = setInterval(() => { if (!MG.on) return; const left = MG.lim - (performance.now() - MG.t0) / 1000; $('mgBar').style.width = Math.max(0, left / MG.lim * 100) + '%'; $('mgInfo').textContent = Math.max(0, Math.ceil(left)) + ' s'; if (left <= 0) recipeDone(false); }, 100);
+}
+function recipeTap(b) {
+  if (!MG.on) return;
+  if (+b.dataset.i === MG.k) { b.classList.add('done'); MG.k++; Music.blip && Music.blip(1.2); $('mgDone').insertAdjacentHTML('beforeend', `<span>${MG.k}. ${b.textContent}</span>`); if (MG.k >= MG.steps.length) recipeDone(true); }
+  else { MG.err++; b.classList.add('bad'); setTimeout(() => b.classList.remove('bad'), 350); }
+}
+function recipeDone(ok) {
+  if (!MG.on) return; const en = mgEN(), left = Math.max(0, MG.lim - (performance.now() - MG.t0) / 1000), pts = ok ? Math.max(0, Math.round(left * 20) + 100 - MG.err * 30) : MG.k * 10;
+  const best = Math.max(pts, +(lsGet('qd-recipe') || 0)); lsSet('qd-recipe', best);
+  mgEnd(en ? 'Recipe in order' : 'La recette dans l’ordre', pts + ' pts', (ok ? (en ? 'Dish ready! ' : 'Plat prêt ! ') : (en ? 'Time’s up. ' : 'Temps écoulé. ')) + `${MG.err} ${en ? 'mistake(s)' : 'erreur(s)'} · ${en ? 'Best' : 'Record'} : ${best}`, recipeStart);
+}
 /* ---------------- arcade : test de réflexes ---------------- */
 let RX = { on: false };
 function rxStart() {
