@@ -774,6 +774,6 @@ video{width:100%;border-radius:16px;background:#000;display:block}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
 <script src="vendor/post.min.js"></script>
 <script src="world3d.js"></script>
-<script>try{if('serviceWorker'in navigator&&/^https:$/.test(location.protocol)&&!/claude|claudeusercontent/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}catch(e){}</script>
+<script>try{if('serviceWorker'in navigator&&/^https:$/.test(location.protocol)&&!/claude|claudeusercontent/.test(location.hostname)){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done&&!document.getElementById('title').classList.contains('hide')){done=true;location.reload();}});addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));}}catch(e){}</script>
 </body>
 </html>
