@@ -988,8 +988,7 @@ function zoneSign(text, x, y, ry, col, neon) {
   P0.push(box(1.6, .9, .9, X(42.2), .45, Z(43.4), '#2d3440'), box(1.7, .06, 1, X(42.2), .93, Z(43.4), '#5c6b85'));
   for (let k = 0; k < 6; k++) P0.push(box(1.5, .03, .03, X(42.2), .98, Z(43.4) - .4 + k * .16, '#9aa5b1'));
   for (let k = 0; k < 5; k++) P0.push(part(new T.SphereGeometry(.09, 8, 6), ['#b3261e', '#e8701a', '#6b3f22'][k % 3], { x: X(42.2) - .55 + k * .27, y: 1.02, z: Z(43.4), sy: .5 }));
-  P0.push(box(2.2, .9, .8, X(44.6), .45, Z(43.2), '#c98d55'), box(2.3, .06, .9, X(44.6), .92, Z(43.2), '#efe8d8'));
-  P0.push(part(CYL(14), '#9aa5b1', { x: X(44.1), y: 1.1, z: Z(43.2), sx: .22, sy: .3, sz: .22 }), part(CYL(14), '#2d3440', { x: X(44.9), y: 1.05, z: Z(43.2), sx: .2, sy: .2, sz: .2 }));
+  P0.push(box(2.8, .9, .72, X(44.6), .45, Z(43.2), '#c98d55'), box(2.95, .06, .82, X(44.6), .92, Z(43.2), '#efe8d8'));
   for (const [x, y] of [[41.6, 45.4], [44.8, 45.4]]) {
     P0.push(part(CYL(18), '#f4efe2', { x: X(x), y: .75, z: Z(y), sx: .7, sy: .06, sz: .7 }), part(CYL(8), '#6b4a2a', { x: X(x), y: .38, z: Z(y), sx: .06, sy: .75, sz: .06 }));
     P0.push(part(CYL(6), '#6b4a2a', { x: X(x), y: 1.3, z: Z(y), sx: .03, sy: 2.6, sz: .03 }), ); { const um = mesh(new T.ConeGeometry(1.4, .6, 12), new T.MeshStandardMaterial({ map: WAX[x < 43 ? 0 : 2], roughness: .9 })); um.position.set(X(x), 2.6, Z(y)); scene.add(um); }
@@ -1223,6 +1222,7 @@ function qPlay(av, name, fade = .25, ts = 1) {
 const _dir = (x, y, z) => new T.Vector3(x, y, z);
 function animateQ(av, s, dt, t) {
   if (s.hp && HP.on) return animateHoop(av, s, dt);
+  if (s.ck && CK.on) return animateCook(av, s, dt);
   // les personnages lointains sont animés moins souvent
   const far = camera.position.distanceToSquared(av.g.position) > 3600;
   av.skip = (av.skip || 0) + 1; if (far && av.skip % 3) { av.acc_dt = (av.acc_dt || 0) + dt; return; }
@@ -1976,7 +1976,7 @@ function inArea(p, a) { return p.x >= a[0] && p.x <= a[2] && p.y >= a[1] && p.y 
 let started = false, marker = null;
 const destRing = new T.Mesh(new T.RingGeometry(.5, .7, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x8cff6a, transparent: true, opacity: .9, depthWrite: false })); destRing.visible = false; scene.add(destRing);
 function goTo(id) {
-  if (!started || BB.on || HP.on || DN.on || GY.on) return;
+  if (!started || BB.on || HP.on || CK.on || DN.on || GY.on) return;
   const b = LOTS.find(l => l.id === id), sp = SPOTS[id], target = b ? b.door : { x: sp.x, y: sp.y };
   cam.follow = true;
   if (Math.hypot(me.x - target.x, me.y - target.y) < .3) { cineOpen(id); return; }
@@ -2039,6 +2039,7 @@ const keys = new Set();
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (HP.on && k === 'escape') { hpKey(e, true); return; }
+  if (CK.on && k === 'escape') { ckKey(e, true); return; }
   if (k === 'escape') { if (!$('reader').classList.contains('hide')) { $('reader').classList.add('hide'); return; } if (!$('quests').classList.contains('hide')) { $('quests').classList.add('hide'); return; } if (!$('lot').classList.contains('hide')) { closeLot(); return; } if (!$('result').classList.contains('hide')) return; if (BB.on) { bbQuit(); return; } if (DN.on) { dnEnd(); return; } }
   if (typeof RX !== 'undefined' && RX.on) return;
   if (!$('reader').classList.contains('hide')) { if (k === 'arrowright') $('rdNext').click(); if (k === 'arrowleft') $('rdPrev').click(); return; }
@@ -2046,6 +2047,7 @@ addEventListener('keydown', e => {
   if (DN.on) { const l = LANEK.findIndex(a => a.includes(k)); if (l >= 0) { e.preventDefault(); if (!e.repeat) dnHit(l); } return; }
   if (GY.on) return;
   if (HP.on) { hpKey(e, true); return; }
+  if (CK.on) { ckKey(e, true); return; }
   if (BB.on) { if ((k === ' ' || k === 'enter') && !e.repeat && $('result').classList.contains('hide')) { e.preventDefault(); bbPress(); } return; }
   if (!$('lot').classList.contains('hide')) return;
   const onScene = e.target === document.body || e.target === cv;
@@ -2056,7 +2058,7 @@ addEventListener('keydown', e => {
   if (e.key === '+') cam.dist = clamp(cam.dist * .85, 8, 90); if (e.key === '-') cam.dist = clamp(cam.dist * 1.15, 8, 90);
 });
 addEventListener('blur', () => keys.clear());
-addEventListener('keyup', e => { keys.delete(e.key.toLowerCase()); if (HP.on) hpKey(e, false); });
+addEventListener('keyup', e => { keys.delete(e.key.toLowerCase()); if (HP.on) hpKey(e, false); if (CK.on) ckKey(e, false); });
 function talkTo(s) {
   if (s.kind === 'peer') { s.say({ icon: 'heart' }); me.say({ text: 'Salut ' + s.name + ' !' }); return; }
   if (s.kind === 'kid') { s.say({ text: pick(LANG === 'en' ? ['Come play!', 'Hi!', 'Look at the slide!'] : ['Viens jouer !', 'Coucou !', 'Regarde le toboggan !']) }); return; }
@@ -2170,8 +2172,9 @@ function openLot(id) {
   const dp = body.querySelector('#dancePlay'); if (dp) dp.onclick = dnStart;
   const rb = body.querySelector('#readBtn'); if (rb) rb.onclick = openReader;
   const gp = body.querySelector('#gymPlay'); if (gp) gp.onclick = gymStart;
+  { const l = body.querySelector('#ckList'); if (l) ckList(l); }
   const ap = body.querySelector('#arcadePlay'); if (ap) ap.onclick = rxStart;
-  for (const [id, fn] of [['#atelierPlay', () => simonStart()], ['#mangaPlay', () => quizStart()], ['#cuisinePlay', () => recipeStart()]]) { const b = body.querySelector(id); if (b) b.onclick = fn; }
+  for (const [id, fn] of [['#atelierPlay', () => simonStart()], ['#mangaPlay', () => quizStart()], ['#cuisinePlay', () => ckStart()]]) { const b = body.querySelector(id); if (b) b.onclick = fn; }
   if (id === 'livre') wireGB(body);
   body.querySelectorAll('video').forEach(v => { v.addEventListener('play', () => Music.hush(true)); v.addEventListener('pause', () => Music.hush(false)); v.addEventListener('ended', () => Music.hush(false)); });
   lastFocus = document.activeElement;
@@ -2753,7 +2756,7 @@ function askTour() { $('tourAsk').classList.remove('hide'); $('tourAskYes').focu
 $('tourAskYes').onclick = () => { $('tourAsk').classList.add('hide'); tourStart(); };
 $('tourAskNo').onclick = () => { $('tourAsk').classList.add('hide'); mo.say({ text: LANG === 'en' ? 'Enjoy your visit!' : 'Bonne visite !' }); };
 function tourStart() {
-  if (BB.on) bbQuit(); if (HP.on) hpQuit(true); if (DN.on) dnQuit();
+  if (BB.on) bbQuit(); if (HP.on) hpQuit(true); if (CK.on) ckQuit(true); if (DN.on) dnQuit();
   TOUR = { on: true, i: 0, state: 'walk' }; mo.hidden = 0; tourGo();
 }
 function tourGo() {
@@ -2934,7 +2937,7 @@ function manualMove(dt) {
   if (keys.has('d') || keys.has('arrowright')) ix += 1;
   ix += joy.x; iz -= joy.y;
   let mag = Math.hypot(ix, iz); if (mag > 1) { ix /= mag; iz /= mag; mag = 1; }
-  const can = started && !cine && $('lot').classList.contains('hide') && !BB.on && !HP.on && !DN.on && !RX.on && !GY.on && me.act !== 'gym';
+  const can = started && !cine && $('lot').classList.contains('hide') && !BB.on && !HP.on && !CK.on && !DN.on && !RX.on && !GY.on && me.act !== 'gym';
   if (mag > .12 && can) {
     me.path = []; me.goal = null; marker = null;
     const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
@@ -2954,7 +2957,7 @@ let nearAct = null, actT = 0;
 function updateAct(dt) {
   if ((actT -= dt) > 0) return; actT = .15;
   const el = $('act'); let best = null, bd = 1e9;
-  if (started && !cine && $('lot').classList.contains('hide') && !BB.on && !HP.on && !DN.on && !TOUR.on) {
+  if (started && !cine && $('lot').classList.contains('hide') && !BB.on && !HP.on && !CK.on && !DN.on && !TOUR.on) {
     const cand = [...LOTS.map(b => ({ id: b.id, x: b.door.x, y: b.door.y, r: 1.8, name: lotName(b.id), verb: tr('Entrer') })),
       ...Object.entries(SPOTS).filter(([k]) => k !== 'livre').map(([k, sp]) => ({ id: k, x: sp.zone ? (sp.area[0] + sp.area[2]) / 2 : sp.x, y: sp.zone ? (sp.area[1] + sp.area[3]) / 2 : sp.y, r: sp.zone ? Math.max(sp.area[2] - sp.area[0], sp.area[3] - sp.area[1]) * .62 : k === 'terrain' ? 2.8 : 2.4, name: lotName(k), verb: tr(k === 'terrain' || k === 'arcade' ? 'Jouer' : k === 'scene' ? 'Danser' : 'Visiter') })),
       { id: 'livre', x: GBOOK.x, y: GBOOK.y, r: 1.6, name: tr("Livre d'or"), verb: tr('Signer') },
@@ -3553,30 +3556,208 @@ function quizShow() {
   });
 }
 
-/* cuisine : remettre la recette dans l'ordre avant la fin du temps */
-const RECIPES = [
-  [['Thé à la menthe de Fès', 'Fez mint tea'], [['Rincer le thé vert à l’eau chaude', 'Rinse the green tea with hot water'], ['Ajouter la menthe fraîche', 'Add fresh mint'], ['Ajouter le sucre', 'Add the sugar'], ['Verser l’eau bouillante', 'Pour in boiling water'], ['Laisser infuser', 'Let it brew'], ['Servir en versant de haut', 'Pour from high up to serve']]],
-  [['Riz gras', 'Riz gras (party rice)'], [['Chauffer l’huile', 'Heat the oil'], ['Faire revenir la viande', 'Brown the meat'], ['Ajouter les oignons', 'Add the onions'], ['Ajouter la tomate concentrée', 'Add the tomato paste'], ['Ajouter les légumes et l’eau', 'Add vegetables and water'], ['Verser le riz', 'Add the rice'], ['Cuire à couvert', 'Cook covered']]],
-  [['Sauce arachide', 'Peanut sauce'], [['Faire revenir la viande', 'Brown the meat'], ['Ajouter les oignons', 'Add the onions'], ['Ajouter la tomate', 'Add the tomato'], ['Délayer la pâte d’arachide', 'Stir in the peanut paste'], ['Ajouter l’eau et les légumes', 'Add water and vegetables'], ['Laisser mijoter', 'Let it simmer'], ['Servir avec du riz', 'Serve with rice']]],
+/* ---------------- cuisine : cuisiner pour de vrai, 10 recettes de Guinée et du Maroc ---------------- */
+// Ustensiles et aliments : KayKit Restaurant Bits (CC0) ; théière, tajine, mortier, plantain et brochettes modelés ici.
+let CK = { on: false };
+const CKX = wx(44.6), CKZ = wz(43.2), CKY = .95; // milieu du plan de travail
+const ckKit = {}; let ckDecor = null;
+const ckG = new T.Group(); ckG.position.set(CKX, CKY, CKZ); scene.add(ckG);
+const ckStage = new T.Group(); ckG.add(ckStage);
+const ckT = (f, e) => LANG === 'en' ? e : f;
+/* étapes : t = geste ; ing = ingrédient ; col = couleur du plat après l'étape ; lv = niveau dans le récipient (0 à 1) */
+const ST = {
+  cut: (ing, f, e, n = 5) => ({ t: 'cut', ing, f, e, n }), pound: (f, e, n = 7) => ({ t: 'pound', f, e, n }),
+  pour: (w, f, e, col, lv) => ({ t: 'pour', w, f, e, col, lv }), stir: (f, e, col) => ({ t: 'stir', f, e, col }),
+  flip: (ing, f, e, n = 2) => ({ t: 'flip', ing, f, e, n }), fire: (f, e, col) => ({ t: 'fire', f, e, col }),
+  pick: (f, e, o, col) => ({ t: 'pick', f, e, o, col }), tea: (f, e) => ({ t: 'tea', f, e }) };
+const COOK = [
+  { id: 'the', c: 'ma', f: 'Thé à la menthe de Fès', e: 'Fez mint tea', v: 'tea', s: [
+    ST.pick('Quel thé choisis-tu ?', 'Which tea do you choose?', [['🍵', 'Thé vert en grains', 'Gunpowder green tea'], ['☕', 'Café moulu', 'Ground coffee'], ['🌼', 'Camomille', 'Chamomile'], ['🫖', 'Thé noir à la vanille', 'Vanilla black tea']]),
+    ST.pour('water', 'Verse l’eau bouillante', 'Pour in the boiling water', '#b8862a', .8), ST.pick('On parfume avec quoi ?', 'What gives the aroma?', [['🌿', 'Menthe fraîche', 'Fresh mint'], ['🧅', 'Oignon', 'Onion'], ['🌶️', 'Piment', 'Chilli'], ['🥬', 'Salade', 'Lettuce']]),
+    ST.pour('sugar', 'Ajoute le sucre', 'Add the sugar', '#c48f2c', .85), ST.fire('Laisse infuser à feu doux', 'Brew on low heat', '#b87a1e'), ST.tea('Sers de très haut pour faire mousser', 'Pour from high up to make it foam')] },
+  { id: 'rizgras', c: 'gn', f: 'Riz gras', e: 'Riz gras (party rice)', v: 'pot', d: 'rice', dc: '#d9662a', s: [
+    ST.cut('steak', 'Coupe la viande en dés', 'Dice the meat'), ST.pour('oil', 'Verse l’huile', 'Pour the oil', '#d9a43a', .12), ST.flip('steak', 'Fais dorer la viande', 'Brown the meat'), ST.cut('onion', 'Émince les oignons', 'Slice the onions'),
+    ST.pick('Qu’est-ce qui donne la couleur rouge ?', 'What gives it the red colour?', [['🍅', 'Concentré de tomate', 'Tomato paste'], ['🍓', 'Fraises', 'Strawberries'], ['🧃', 'Bissap', 'Hibiscus'], ['🥕', 'Carotte seule', 'Just carrot']], '#c8401c'),
+    ST.cut('carrot', 'Coupe les carottes', 'Cut the carrots'), ST.pour('rice', 'Verse le riz', 'Pour in the rice', '#d9662a', .75), ST.fire('Cuis à couvert, à feu doux', 'Cook covered, on low heat', '#d9662a')] },
+  { id: 'arachide', c: 'gn', f: 'Sauce arachide', e: 'Peanut sauce', v: 'pot', d: 'sauce', dc: '#b5713a', s: [
+    ST.cut('onion', 'Émince les oignons', 'Slice the onions'), ST.flip('steak', 'Fais revenir la viande', 'Brown the meat'), ST.cut('tomato', 'Coupe les tomates', 'Cut the tomatoes'), ST.pour('water', 'Ajoute l’eau', 'Add the water', '#b06a44', .6),
+    ST.pick('Le secret de la sauce ?', 'The secret of the sauce?', [['🥜', 'Pâte d’arachide', 'Peanut paste'], ['🍫', 'Chocolat', 'Chocolate'], ['🧈', 'Beurre', 'Butter'], ['🍯', 'Miel', 'Honey']], '#b5713a'), ST.stir('Délaie bien la pâte', 'Stir until smooth', '#b5713a'), ST.fire('Laisse mijoter jusqu’à ce que l’huile remonte', 'Simmer until the oil rises', '#a8622e')] },
+  { id: 'feuilles', c: 'gn', f: 'Sauce feuilles de manioc', e: 'Cassava leaf sauce', v: 'pot', d: 'sauce', dc: '#4f7a2c', s: [
+    ST.pound('Pile les feuilles de manioc', 'Pound the cassava leaves'), ST.pour('water', 'Verse l’eau', 'Pour the water', '#6f8f4a', .55), ST.cut('onion', 'Émince les oignons', 'Slice the onions'),
+    ST.pick('Quelle huile pour cette sauce ?', 'Which oil for this sauce?', [['🟠', 'Huile de palme rouge', 'Red palm oil'], ['🫒', 'Huile d’olive', 'Olive oil'], ['🥥', 'Lait de coco', 'Coconut milk'], ['🧴', 'Huile de noix', 'Walnut oil']], '#6a7a28'),
+    ST.pick('Et pour le goût ?', 'And for flavour?', [['🐟', 'Poisson fumé', 'Smoked fish'], ['🧀', 'Fromage', 'Cheese'], ['🍋', 'Citron confit', 'Preserved lemon'], ['🥚', 'Œuf', 'Egg']]), ST.stir('Remue doucement', 'Stir gently', '#4f7a2c'), ST.fire('Laisse cuire longtemps', 'Let it cook slowly', '#4f7a2c')] },
+  { id: 'alloco', c: 'gn', f: 'Alloco', e: 'Fried plantain (alloco)', v: 'pan', d: 'alloco', dc: '#e0922a', s: [
+    ST.pick('Quelle banane faut-il ?', 'Which banana do you need?', [['🍌', 'Plantain bien mûr', 'Ripe plantain'], ['🟢', 'Banane dessert verte', 'Green dessert banana'], ['🥭', 'Mangue', 'Mango'], ['🥔', 'Pomme de terre', 'Potato']]), ST.cut('plantain', 'Coupe le plantain en rondelles', 'Slice the plantain', 6), ST.pour('oil', 'Verse l’huile', 'Pour the oil', '#e2b040', .5),
+    ST.flip('plantain', 'Fais dorer, retourne au bon moment', 'Fry, flip at the right time', 3), ST.pour('salt', 'Sale juste ce qu’il faut', 'Salt it just right')] },
+  { id: 'brochettes', c: 'gn', f: 'Brochettes de bœuf', e: 'Beef skewers', v: 'pan', d: 'skewer', dc: '#7a4322', s: [
+    ST.cut('steak', 'Coupe la viande en cubes', 'Cube the meat', 6), ST.cut('onion', 'Coupe les oignons', 'Cut the onions'), ST.pour('spice', 'Assaisonne', 'Season it'), ST.pick('On enfile sur quoi ?', 'What do you thread them on?', [['🍢', 'Des piques en bois', 'Wooden skewers'], ['🥄', 'Des cuillères', 'Spoons'], ['🥢', 'Des baguettes', 'Chopsticks'], ['✏️', 'Des crayons', 'Pencils']]), ST.flip('skewer', 'Grille et retourne', 'Grill and flip', 3)] },
+  { id: 'tajine', c: 'ma', f: 'Tajine de bœuf aux légumes', e: 'Beef and vegetable tagine', v: 'taj', d: 'tajine', dc: '#b06a2a', s: [
+    ST.cut('onion', 'Émince les oignons', 'Slice the onions'), ST.pour('oil', 'Verse l’huile d’olive', 'Pour the olive oil', '#cfa030', .15), ST.flip('steak', 'Saisis la viande', 'Sear the meat'), ST.pour('spice', 'Ajoute le ras el hanout', 'Add the ras el hanout', '#b87a2a', .3), ST.cut('carrot', 'Coupe les carottes', 'Cut the carrots'), ST.cut('potato', 'Coupe les pommes de terre', 'Cut the potatoes'), ST.fire('Mets le chapeau et laisse mijoter', 'Put the lid on and simmer', '#b06a2a')] },
+  { id: 'couscous', c: 'ma', f: 'Couscous aux légumes', e: 'Vegetable couscous', v: 'pot', d: 'couscous', dc: '#e6c468', s: [
+    ST.cut('carrot', 'Coupe les carottes', 'Cut the carrots'), ST.cut('potato', 'Coupe les pommes de terre', 'Cut the potatoes'), ST.cut('tomato', 'Coupe les tomates', 'Cut the tomatoes'), ST.pour('water', 'Couvre d’eau', 'Cover with water', '#d08a3a', .6), ST.fire('Fais bouillir le bouillon', 'Bring the broth to the boil', '#cf7f30'), ST.pour('semolina', 'Verse la semoule', 'Pour the semolina', '#e6c468', .8), ST.stir('Égrène la semoule', 'Fluff the semolina', '#e6c468')] },
+  { id: 'harira', c: 'ma', f: 'Harira', e: 'Harira soup', v: 'pot', d: 'soup', dc: '#c4562a', s: [
+    ST.cut('onion', 'Émince les oignons', 'Slice the onions'), ST.cut('tomato', 'Coupe les tomates', 'Cut the tomatoes'), ST.pour('water', 'Verse l’eau', 'Pour the water', '#cf6a3a', .7),
+    ST.pick('Quels légumes secs ?', 'Which pulses?', [['🫘', 'Lentilles et pois chiches', 'Lentils and chickpeas'], ['🌽', 'Maïs', 'Sweetcorn'], ['🥜', 'Arachides', 'Peanuts'], ['🍚', 'Riz gluant', 'Sticky rice']]), ST.fire('Laisse mijoter', 'Let it simmer', '#c4562a'), ST.stir('Lie la soupe avec la farine, sans grumeaux', 'Thicken with flour, no lumps', '#c4562a'),
+    ST.pick('La touche finale ?', 'The final touch?', [['🌿', 'Coriandre et citron', 'Coriander and lemon'], ['🍫', 'Chocolat', 'Chocolate'], ['🧀', 'Fromage râpé', 'Grated cheese'], ['🍯', 'Caramel', 'Caramel']])] },
+  { id: 'bissap', c: 'gn', f: 'Jus de bissap', e: 'Bissap (hibiscus drink)', v: 'pot', d: 'drink', dc: '#8e1238', s: [
+    ST.pour('water', 'Verse l’eau', 'Pour the water', '#bcd8e4', .75), ST.pick('Quelle fleur ?', 'Which flower?', [['🌺', 'Fleurs d’hibiscus séchées', 'Dried hibiscus'], ['🌻', 'Tournesol', 'Sunflower'], ['🌹', 'Rose', 'Rose'], ['🌼', 'Camomille', 'Chamomile']], '#a01a44'), ST.fire('Fais infuser', 'Let it infuse', '#8e1238'), ST.pour('sugar', 'Sucre à ton goût', 'Sweeten to taste', '#8e1238', .8), ST.stir('Mélange pour dissoudre le sucre', 'Stir to dissolve the sugar', '#8e1238'), ST.pick('On sert comment ?', 'How is it served?', [['🧊', 'Glacé, avec de la menthe', 'Iced, with mint'], ['🔥', 'Bouillant, avec du sel', 'Boiling hot, with salt'], ['🥛', 'Avec du lait', 'With milk'], ['🧅', 'Avec de l’oignon', 'With onion']])] },
 ];
-function recipeStart() {
-  const en = mgEN(), R = RECIPES[Math.floor(Math.random() * RECIPES.length)], steps = R[1].map(s => s[en ? 1 : 0]);
-  mgOpen(en ? 'Recipe in order' : 'La recette dans l’ordre', 'cuisine');
-  MG.steps = steps; MG.k = 0; MG.err = 0; MG.t0 = performance.now(); MG.lim = 8 + steps.length * 4;
-  $('mgBody').innerHTML = `<p class="q">${R[0][en ? 1 : 0]}</p><p class="meta">${en ? 'Tap the steps in the right order before time runs out.' : 'Touche les étapes dans le bon ordre avant la fin du temps.'}</p><div class="bar"><i id="mgBar"></i></div><div class="steps" id="mgDone"></div><div class="cards">${shuffle(steps.map((s, i) => [s, i])).map(([s, i]) => `<button data-i="${i}">${s}</button>`).join('')}</div>`;
-  $('mgBody').querySelectorAll('.cards button').forEach(b => b.onclick = () => recipeTap(b));
-  MG.iv = setInterval(() => { if (!MG.on) return; const left = MG.lim - (performance.now() - MG.t0) / 1000; $('mgBar').style.width = Math.max(0, left / MG.lim * 100) + '%'; $('mgInfo').textContent = Math.max(0, Math.ceil(left)) + ' s'; if (left <= 0) recipeDone(false); }, 100);
+/* --- modèles --- */
+const ckMt = (c, o = {}) => M(c, { roughness: .6, ...o });
+const ckPart = (geo, mat, x = 0, y = 0, z = 0, r) => { const m = new T.Mesh(geo, typeof mat === 'string' ? ckMt(mat) : mat); m.position.set(x, y, z); if (r) m.rotation.set(...r); m.castShadow = true; m.receiveShadow = true; return m; };
+const ckCyl = (a, b, h, n = 20) => new T.CylinderGeometry(a, b, h, n);
+function ckK(name, k = .42) { const s = ckKit[name]; const g = new T.Group(); if (s) { const c = s.clone(true); c.position.set(0, 0, 0); c.scale.setScalar(k); c.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); g.add(c); } return g; }
+const ckSteel = () => ckMt('#d5dbe2', { metalness: .75, roughness: .25 }), ckGlassM = new T.MeshStandardMaterial({ color: C('#dff3f0'), transparent: true, opacity: .35, roughness: .08, metalness: .1 });
+function ckTeapot() { const g = new T.Group(), m = ckSteel(); const b = ckPart(new T.SphereGeometry(.115, 22, 16), m, 0, .12, 0); b.scale.set(1, .95, 1); g.add(b, ckPart(ckCyl(.07, .085, .02), m, 0, .012, 0), ckPart(new T.ConeGeometry(.07, .085, 20), m, 0, .258, 0), ckPart(new T.SphereGeometry(.015, 10, 8), m, 0, .305, 0)); const sp = new T.QuadraticBezierCurve3(new T.Vector3(.09, .1, 0), new T.Vector3(.17, .11, 0), new T.Vector3(.2, .225, 0)); g.add(ckPart(new T.TubeGeometry(sp, 10, .014, 8), m)); const hd = new T.CubicBezierCurve3(new T.Vector3(-.08, .2, 0), new T.Vector3(-.21, .25, 0), new T.Vector3(-.21, .07, 0), new T.Vector3(-.095, .08, 0)); g.add(ckPart(new T.TubeGeometry(hd, 12, .011, 8), m)); return g; }
+function ckTajine() { const g = new T.Group(), c = '#b5552b'; g.add(ckPart(ckCyl(.25, .19, .07, 28), c, 0, .035, 0)); g.inner = .215; g.floor = .05; g.rim = .085; const lid = new T.Group(); const pts = [[.235, 0], [.225, .03], [.13, .13], [.055, .25], [.035, .31], [.05, .335], [.03, .355], [0, .357]].map(p => new T.Vector2(...p)); lid.add(ckPart(new T.LatheGeometry(pts, 28), ckMt(c, { side: T.DoubleSide }))); for (const [y, r] of [[.045, .212], [.15, .117]]) lid.add(ckPart(new T.TorusGeometry(r, .006, 6, 28), '#f2e4c4', 0, y, 0, [Math.PI / 2, 0, 0])); g.lid = lid; return g; }
+function ckPlantain(st) { const g = new T.Group(); if (st < 1) { const c = new T.QuadraticBezierCurve3(new T.Vector3(-.17, .035, 0), new T.Vector3(0, .035, .09), new T.Vector3(.17, .035, 0)), t = ckPart(new T.TubeGeometry(c, 14, .036, 10), '#e8b92a'); g.add(t, ckPart(new T.SphereGeometry(.035, 10, 8), '#6b4a1c', -.17, .035, 0), ckPart(new T.SphereGeometry(.035, 10, 8), '#6b4a1c', .17, .035, 0)); } for (let i = 0; i < (st < 1 ? 0 : st < 2 ? 5 : 9); i++) g.add(ckPart(ckCyl(.036, .036, .018, 14), '#f0cf6a', -.15 + (i % 5) * .075, .012 + (i > 4 ? .02 : 0), (i % 2) * .05 - .02 + (i > 4 ? .04 : 0), [i % 3 ? .1 : 0, 0, .1])); if (st === 1) g.add(ckPart(ckCyl(.036, .03, .12, 12), '#e8b92a', .2, .036, 0, [0, 0, Math.PI / 2])); return g; }
+function ckSkewer(col) { const g = new T.Group(); g.add(ckPart(ckCyl(.005, .005, .36, 6), '#d8b67c', 0, .03, 0, [Math.PI / 2, 0, 0])); for (let i = 0; i < 5; i++) { const b = ckPart(new T.BoxGeometry(.05, .045, .042), i % 2 ? '#e9dcc0' : col || '#b8473c', 0, .03, -.1 + i * .05); b.userData.meat = !(i % 2); g.add(b); } return g; }
+function ckIng(n, st) { // st : 0 entier, 1 à moitié, 2 en morceaux
+  if (n === 'plantain') return ckPlantain(st); const N = { onion: ['onion', 'onion_chopped', 'onion_rings'], tomato: ['tomato', 'tomato_slice', 'tomato_slices'], carrot: ['carrot', 'carrot_chopped', 'carrot_pieces'], potato: ['potato', 'potato_chopped', 'potato_chopped'], steak: ['steak', 'steak', 'steak_pieces'] }[n];
+  const g = ckK('food_ingredient_' + N[st], .36); if (n === 'carrot' && st === 0) { g.children[0].rotation.z = -Math.PI / 2; g.children[0].position.set(0, .1, 0); } if (n === 'potato' && st === 0) { g.children[0].rotation.z = Math.PI / 2; g.children[0].position.y = .12; } if (n === 'tomato' && st === 1) { const h = ckK('food_ingredient_tomato', .3); h.position.x = -.12; g.children[0].position.x = .12; g.add(h); } return g;
 }
-function recipeTap(b) {
-  if (!MG.on) return;
-  if (+b.dataset.i === MG.k) { b.classList.add('done'); MG.k++; Music.blip && Music.blip(1.2); $('mgDone').insertAdjacentHTML('beforeend', `<span>${MG.k}. ${b.textContent}</span>`); if (MG.k >= MG.steps.length) recipeDone(true); }
-  else { MG.err++; b.classList.add('bad'); setTimeout(() => b.classList.remove('bad'), 350); }
+const CKC = { onion: '#efe3c8', tomato: '#d8382a', carrot: '#f08a24', potato: '#ecc65a', steak: '#8f4a30', plantain: '#eebc3c' };
+const CKP = { water: ['#9fd4ea', 'jug'], oil: ['#e8b93a', 'bottle'], sugar: ['#ffffff', 'bowl'], salt: ['#ffffff', 'jar'], spice: ['#c8641e', 'jar'], rice: ['#f7f0dc', 'bowl'], semolina: ['#ecc970', 'bowl'] };
+function ckPourer(w) { const [c, k] = CKP[w], g = new T.Group(); if (k === 'jug') g.add(ckPart(ckCyl(.055, .07, .2, 18), ckGlassM, 0, .1, 0), ckPart(ckCyl(.05, .062, .15, 18), ckMt(c, { transparent: true, opacity: .75 }), 0, .085, 0), ckPart(new T.TorusGeometry(.05, .01, 8, 16, Math.PI), ckGlassM, -.07, .11, 0, [0, 0, Math.PI / 2])); else if (k === 'bottle') g.add(ckPart(ckCyl(.042, .042, .16, 16), ckMt(c, { transparent: true, opacity: .8, roughness: .2 }), 0, .08, 0), ckPart(ckCyl(.015, .04, .05, 14), ckMt(c, { transparent: true, opacity: .8 }), 0, .185, 0), ckPart(ckCyl(.016, .016, .03, 10), '#4c7a2e', 0, .222, 0)); else if (k === 'jar') { const j = ckK(w === 'salt' ? 'jar_D_small' : 'jar_B_medium', .26); g.add(j); } else { g.add(ckK('bowl_small', .3)); const m = ckPart(new T.SphereGeometry(.09, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), c, 0, .06, 0); m.scale.y = .5; g.add(m); } g.col = c; return g; }
+const ckDyn = []; // morceaux en vol
+/* --- récipient --- */
+function ckVessel(R) {
+  let g; if (R.v === 'tea') { g = ckTeapot(); g.inner = 0; } else if (R.v === 'taj') g = ckTajine(); else { g = ckK(R.v === 'pan' ? 'pan_A' : 'pot_A', R.v === 'pan' ? .5 : .46); if (R.v === 'pot') g.children[0].scale.y = .36; g.inner = R.v === 'pan' ? .19 : .172; g.floor = R.v === 'pan' ? .035 : .04; g.rim = R.v === 'pan' ? .075 : .15; if (R.v === 'pan') g.children[0].rotation.y = -Math.PI * .75; }
+  if (g.inner) { const l = ckPart(ckCyl(g.inner, g.inner * .97, .012, 28), new T.MeshStandardMaterial({ color: C('#d9a43a'), roughness: .35 })); l.visible = false; l.castShadow = false; g.add(l); g.liq = l; g.lv = 0; g.tlv = 0; g.tc = new T.Color(); g.bits = new T.Group(); g.add(g.bits); }
+  if (R.v === 'pot') { g.lid = ckK('lid_A', .46); } return g;
 }
-function recipeDone(ok) {
-  if (!MG.on) return; const en = mgEN(), left = Math.max(0, MG.lim - (performance.now() - MG.t0) / 1000), pts = ok ? Math.max(0, Math.round(left * 20) + 100 - MG.err * 30) : MG.k * 10;
-  const best = Math.max(pts, +(lsGet('qd-recipe') || 0)); lsSet('qd-recipe', best);
-  mgEnd(en ? 'Recipe in order' : 'La recette dans l’ordre', pts + ' pts', (ok ? (en ? 'Dish ready! ' : 'Plat prêt ! ') : (en ? 'Time’s up. ' : 'Temps écoulé. ')) + `${MG.err} ${en ? 'mistake(s)' : 'erreur(s)'} · ${en ? 'Best' : 'Record'} : ${best}`, recipeStart);
+function ckLiq(V, col, lv) { if (!V.liq) return; if (!V.liq.visible) { V.liq.visible = true; V.liq.material.color.set(C(col)); V.lv = 0; } V.tc.set(C(col)); if (lv !== undefined) V.tlv = Math.max(V.tlv, lv); }
+function ckBits(V, col, n = 7) { if (!V.bits) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, r = Math.sqrt(Math.random()) * V.inner * .78, b = ckPart(new T.DodecahedronGeometry(.017 + Math.random() * .01, 0), col, Math.cos(a) * r, 0, Math.sin(a) * r); b.userData = { a, r, dy: Math.random() * .012, col }; V.bits.add(b); while (V.bits.children.length > 44) V.bits.remove(V.bits.children[0]); } }
+function ckHop(from, V, col, n = 7) { for (let i = 0; i < n; i++) { const m = ckPart(new T.DodecahedronGeometry(.02, 0), col, from.x + (Math.random() - .5) * .2, .08, from.z + (Math.random() - .5) * .1); ckStage.add(m); ckDyn.push({ m, a: m.position.clone(), b: new T.Vector3(V.position.x + (Math.random() - .5) * .15, V.position.y + .1, V.position.z + (Math.random() - .5) * .15), t: -i * .05 }); } CK.hop = setTimeout(() => CK.on && ckBits(V, col, n), 520); }
+/* --- plat terminé --- */
+function ckDish(R) {
+  const g = new T.Group(), c = R.dc; const heap = (col, r, h, y = .04) => { const m = ckPart(new T.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), col, 0, y, 0); m.scale.y = h / r; g.add(m); return m; }; const bits = (cols, n, r, y, s = .022) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random() * .5, q = r * (.35 + Math.random() * .65); g.add(ckPart(new T.DodecahedronGeometry(s, 0), cols[i % cols.length], Math.cos(a) * q, y(q), Math.sin(a) * q)); } };
+  if (R.v === 'tea' || R.d === 'drink') { const col = R.v === 'tea' ? '#c98a22' : c; g.add(ckPart(ckCyl(.2, .19, .015, 28), ckMt('#d9b45a', { metalness: .7, roughness: .3 }), 0, .008, 0)); for (const [x, z] of R.v === 'tea' ? [[-.08, .06], [.09, .05], [0, -.09]] : [[-.07, 0], [.08, .02]]) { const h = R.v === 'tea' ? .1 : .15; g.add(ckPart(ckCyl(.036, .028, h, 16), ckGlassM, x, .016 + h / 2, z), ckPart(ckCyl(.031, .026, h * .8, 16), col, x, .02 + h * .4, z)); if (R.v === 'tea') g.add(ckPart(ckCyl(.031, .031, .01, 16), '#f3e3b8', x, .02 + h * .82, z)); for (let k = 0; k < 3; k++) g.add(ckPart(new T.SphereGeometry(.018, 8, 6), '#3f9a3a', x + (k - 1) * .016, .03 + h, z)); } return g; }
+  if (R.d === 'tajine') { const t = ckTajine(); g.add(t); const l = ckPart(ckCyl(.2, .2, .012, 26), c, 0, .07, 0); g.add(l); bits(['#8f4a30', CKC.carrot, CKC.potato, CKC.onion], 20, .16, () => .09, .028); return g; }
+  if (R.d === 'soup' || R.d === 'sauce') { g.add(ckK('bowl', .44)); g.add(ckPart(ckCyl(.165, .16, .012, 26), c, 0, .1, 0)); bits(R.id === 'harira' ? ['#e8c878', '#9a6a3a', CKC.tomato] : R.id === 'feuilles' ? ['#3f6a22', '#8f4a30'] : ['#8f4a30', CKC.onion, CKC.tomato], 14, .13, () => .11, .02); if (R.d === 'sauce') { const r = new T.Group(); r.add(ckK('plate_small' in ckKit ? 'plate_small' : 'plate', .3)); const h = ckPart(new T.SphereGeometry(.085, 18, 10, 0, 6.3, 0, 1.57), '#fbf6e8', 0, .03, 0); h.scale.y = .8; r.add(h); r.position.set(-.3, 0, .02); g.add(r); } return g; }
+  g.add(ckK('plate', .46)); if (R.d === 'rice') { heap(c, .15, .1); bits(['#8f4a30', CKC.carrot, CKC.onion, '#8f4a30'], 16, .12, q => .05 + .1 * Math.sqrt(Math.max(0, 1 - (q / .15) ** 2)), .024); }
+  else if (R.d === 'couscous') { heap(c, .165, .1); bits([CKC.carrot, CKC.potato, CKC.tomato], 18, .15, q => .045 + .1 * Math.sqrt(Math.max(0, 1 - (q / .165) ** 2)), .022); }
+  else if (R.d === 'alloco') { for (let i = 0; i < 20; i++) { const a = i * 2.4, q = .13 * Math.sqrt(i / 20); g.add(ckPart(ckCyl(.034, .034, .016, 14), i % 3 ? c : '#c9741e', Math.cos(a) * q, .05 + (20 - i) * .0035, Math.sin(a) * q, [(i % 5) * .1, 0, (i % 4) * .1])); } }
+  else for (let i = 0; i < 4; i++) { const s = ckSkewer(c); s.position.set(-.09 + i * .06, .03, 0); s.rotation.y = .08 * (i - 1.5); g.add(s); }
+  return g;
 }
+/* --- corps : deux bras guidés vers les ustensiles --- */
+function armIK(av, sd, tg, w) {
+  const B = av.bones, s = sd > 0 ? '_l' : '_r', ua = B['upperarm' + s], la = B['lowerarm' + s], hd = B['hand' + s]; if (!ua || !hd || w < .02) return;
+  const Sh = ua.getWorldPosition(new T.Vector3()), l1 = la.getWorldPosition(new T.Vector3()).distanceTo(Sh), l2 = hd.getWorldPosition(new T.Vector3()).distanceTo(la.getWorldPosition(new T.Vector3()));
+  const D = tg.clone().sub(Sh), d = clamp(D.length(), .12, l1 + l2 - .005); D.normalize(); const ry = av.g.rotation.y, pole = new T.Vector3(sd * .75, -.8, -.25).applyAxisAngle(_dir(0, 1, 0), ry); pole.addScaledVector(D, -pole.dot(D)).normalize();
+  const ca = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), E = D.clone().multiplyScalar(l1 * ca).addScaledVector(pole, l1 * Math.sqrt(1 - ca * ca)), F = D.clone().multiplyScalar(d).sub(E);
+  const q0 = ua.quaternion.clone(); aimBone(ua, la, E); ua.quaternion.copy(q0.slerp(ua.quaternion, w)); const q1 = la.quaternion.clone(); aimBone(la, hd, F); la.quaternion.copy(q1.slerp(la.quaternion, w));
+}
+function animateCook(av, s, dt) {
+  const K = av.ck || (av.ck = { q: null, w: 0, r: new T.Vector3(CKX + .2, 1.1, CKZ + .2), l: new T.Vector3(CKX - .2, 1.1, CKZ + .2) }), sp = av.bones.spine_02; if (K.q) sp.quaternion.copy(K.q);
+  av.inner.rotation.set(0, 0, 0); av.inner.position.set(0, 0, 0); const mv = Math.abs(CK.vx || 0) > .12; qPlay(av, CK.phase === 'done' && CK.stars >= 3.5 ? 'Dance_Loop' : mv ? 'Walk_Loop' : 'Idle_Loop', .2, .9); av.mixer.update(dt); K.q = sp.quaternion.clone();
+  const on = CK.phase !== 'done' && CK.hR ? 1 : 0; K.w = lerp(K.w, on, Math.min(1, dt * 8)); if (K.w < .02) return; sp.rotateX(.2 * K.w); av.inner.updateMatrixWorld(true); const k = Math.min(1, dt * 16); if (CK.hR) K.r.lerp(CK.hR, k); if (CK.hL) K.l.lerp(CK.hL, k); armIK(av, -1, K.r, K.w); armIK(av, 1, K.l, K.w);
+}
+/* --- sons --- */
+function ckSnd(k) { if (!Music.ac || !Music.on) return; const t = Music.ac.currentTime + .005; if (k === 'chop') { Music.noise(t, .035, 'bandpass', 1900, .22, 1.4); Music.noise(t, .05, 'lowpass', 320, .2); } else if (k === 'thud') Music.noise(t, .1, 'lowpass', 200, .4); else if (k === 'sizz') Music.noise(t, .5, 'highpass', 4200, .06); else if (k === 'pour') Music.noise(t, .12, 'bandpass', 900 + Math.random() * 500, .05, 3); else if (k === 'bub') Music.noise(t, .05, 'bandpass', 420 + Math.random() * 300, .09, 6); else if (k === 'plop') Music.noise(t, .07, 'bandpass', 600, .16, 4); }
+/* --- déroulé --- */
+const ckBest = id => +(lsGet('qd-ck-' + id) || 0), ckStars = n => { let h = ''; for (let i = 1; i <= 5; i++) h += `<i class="${n >= i ? 'f' : n >= i - .5 ? 'h' : ''}">★</i>`; return `<span class="ckStars" aria-label="${n} / 5">${h}</span>`; };
+function ckList(el) { el.innerHTML = COOK.map(r => `<button class="ckR" data-r="${r.id}"><small>${r.c === 'gn' ? ckT('Guinée', 'Guinea') : ckT('Maroc', 'Morocco')}</small><b>${ckT(r.f, r.e)}</b>${ckStars(ckBest(r.id))}</button>`).join(''); el.querySelectorAll('button').forEach(b => b.onclick = () => ckStart(b.dataset.r)); }
+function ckStart(id) {
+  if (!Q.ready || !ckKit.pot_A) { toast(ckT('La cuisine se prépare, réessaie dans un instant', 'The kitchen is getting ready, try again in a moment')); return; }
+  if (CK.on) ckQuit(true); if (TOUR.on) tourEnd(false); hideLot(); cine = null; marker = null; me.path = []; me.goal = null; me.manual = true; me.hidden = 0; me.act = 'idle'; me.bubble = null; keys.clear(); Music.activity = 'cuisine';
+  const R = COOK.find(r => r.id === id) || pick(COOK); CK = { on: true, R, i: -1, sc: [], phase: 'intro', pt: .9, cx: 0, x: 0, t: 0, back: { x: chef.x, y: chef.y } }; me.ck = true; if (me.av.ck) me.av.ck = null;
+  ckStage.clear(); ckDyn.length = 0; CK.V = ckVessel(R); CK.V.position.set(0, .12, .02); ckStage.add(CK.V); CK.board = ckK('cuttingboard', .42); CK.board.position.set(.72, 0, .03); ckStage.add(CK.board); if (CK.V.lid) { CK.V.lid.position.set(-.34, 0, -.2); ckStage.add(CK.V.lid); }
+  if (ckDecor) ckDecor.visible = true; chef.x = (CKX - 1.55) / S + CTR; chef.y = (CKZ + .55) / S + CTR; chef.act = 'idle'; chef.face = chef.rot = Math.PI * .72;
+  document.body.classList.add('hp', 'mg'); $('ckUI').classList.remove('hide'); $('travel').classList.add('hide'); $('act').classList.add('hide'); cam.follow = false; $('ckName').textContent = ckT(R.f, R.e); $('ckFb').textContent = ''; $('ckPanel').innerHTML = ''; ckDots(); chef.say({ text: ckT('On y va, je te regarde !', 'Let’s go, I’m watching!') }, 2.4);
+}
+function ckDots() { $('ckDots').innerHTML = CK.R.s.map((_, i) => `<i class="${CK.sc[i] === undefined ? (i === CK.i ? 'c' : '') : CK.sc[i] > .75 ? 'g' : CK.sc[i] > .4 ? 'm' : 'b'}"></i>`).join(''); }
+function ckQuit(silent) {
+  if (!CK.on) return; clearTimeout(CK.hop); CK.on = false; me.ck = false; if (me.av.ck) { const s = me.av.bones && me.av.bones.spine_02; if (s && me.av.ck.q) s.quaternion.copy(me.av.ck.q); me.av.ck = null; } Music.activity = null; ckStage.clear(); ckDyn.length = 0; ckSteam.visible = false; $('ckUI').classList.add('hide'); $('result').classList.add('hide'); document.body.classList.remove('hp', 'mg'); $('travel').classList.remove('hide');
+  chef.x = CK.back.x; chef.y = CK.back.y; chef.act = 'cook'; chef.face = chef.rot = Math.PI; me.manual = false; me.act = 'idle'; me.moving = false; me.y = 44.7; camT.y = 0; if (!silent) { cam.follow = true; cine = { from: { x: camT.x, z: camT.z, yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist }, to: { x: wx(me.x), z: wz(me.y), yaw: cam.yaw, pitch: .5, dist: 16 }, t: 0, dur: .8 }; }
+}
+function ckNext() {
+  { const O = CK.st; if (O && O.pcs) ckStage.remove(O.pcs); if (O && O.str) ckStage.remove(O.str); CK.board.visible = true; CK.lidOn = false; }
+  CK.i++; if (CK.tool) { ckStage.remove(CK.tool); CK.tool = null; } if (CK.item) { ckStage.remove(CK.item); CK.item = null; } CK.st = null; CK.hold = false; ckDots(); $('ckFb').textContent = '';
+  if (CK.i >= CK.R.s.length) return ckServe(); const s = CK.R.s[CK.i], X = CK.st = { s, t: 0, k: 0, v: 0, sc: 0, n: s.n || 1 }, V = CK.V, P = $('ckPanel'); CK.phase = 'play';
+  $('ckStep').textContent = ckT(s.f, s.e); const btn = (txt) => `<button class="btn" id="ckGo">${txt}</button>`;
+  const bar = (a, b) => `<div class="ckBar"><i style="left:${a * 100}%;width:${(b - a) * 100}%"></i><b></b></div>`;
+  if (s.t === 'cut') { CK.cx = .72; X.stage = 0; CK.item = ckIng(s.ing, 0); CK.item.position.set(.72, .065, .03); ckStage.add(CK.item); CK.tool = ckK('knife', .3); ckStage.add(CK.tool); X.z = .4; X.w = .1; P.innerHTML = bar(.4, .6) + btn(ckT('Couper', 'Chop')) + `<small>${ckT('Touche quand le curseur passe dans le vert', 'Tap when the marker crosses the green')}</small>`; }
+  if (s.t === 'pound') { CK.cx = .72; CK.board.visible = false; const m = CK.item = new T.Group(); m.add(ckPart(ckCyl(.13, .09, .2, 20), '#8a5a2b', 0, .1, 0), ckPart(ckCyl(.105, .105, .01, 20), '#5a3818', 0, .198, 0)); X.leaf = []; for (let i = 0; i < 10; i++) { const l = ckPart(new T.SphereGeometry(.045, 8, 6), i % 2 ? '#3f8a2e' : '#57a53c', (Math.random() - .5) * .12, .22 + i * .008, (Math.random() - .5) * .12); l.scale.set(1, .3, .6); l.rotation.y = i; m.add(l); X.leaf.push(l); } m.position.set(.72, 0, .03); ckStage.add(m); CK.tool = new T.Group(); CK.tool.add(ckPart(ckCyl(.024, .034, .46, 14), '#b07a42', 0, .23, 0)); ckStage.add(CK.tool); P.innerHTML = bar(.4, .6) + btn(ckT('Piler', 'Pound')) + `<small>${ckT('Garde le rythme : touche dans le vert', 'Keep the rhythm: tap in the green')}</small>`; }
+  if (s.t === 'pour' || s.t === 'tea') { CK.cx = s.t === 'tea' ? -.72 : 0; X.a = .62 + Math.random() * .12; X.b = X.a + .13; if (s.t === 'tea') { V.visible = false; CK.tool = ckTeapot(); CK.item = new T.Group(); CK.item.add(ckPart(ckCyl(.05, .04, .13, 18), ckGlassM, 0, .065, 0)); X.fill = ckPart(ckCyl(.044, .036, .1, 18), '#c98a22', 0, .055, 0); X.foam = ckPart(ckCyl(.045, .045, .014, 18), '#f3e3b8', 0, .1, 0); CK.item.add(X.fill, X.foam); CK.item.position.set(-.72, 0, .03); ckStage.add(CK.item); } else CK.tool = ckPourer(s.w); ckStage.add(CK.tool); X.str = ckPart(ckCyl(.007, .005, 1, 8), new T.MeshStandardMaterial({ color: C(s.t === 'tea' ? '#c98a22' : CKP[s.w][0]), roughness: .3 })); X.str.visible = false; ckStage.add(X.str); P.innerHTML = bar(X.a, X.b) + btn(ckT('Maintenir pour verser', 'Hold to pour')) + `<small>${ckT('Relâche dans le vert', 'Release in the green')}</small>`; }
+  if (s.t === 'stir') { CK.cx = 0; X.need = 4.5; CK.tool = new T.Group(); CK.tool.add(ckPart(ckCyl(.011, .011, .36, 10), '#b07a42', 0, .2, 0), (() => { const m = ckPart(new T.SphereGeometry(.035, 12, 8), '#b07a42', 0, .015, 0); m.scale.set(1, .5, 1.3); return m; })()); ckStage.add(CK.tool); X.ang = 0; X.w = 0; P.innerHTML = `<div class="ckRow"><div id="ckPad"><span></span><b id="ckKnob"></b></div><div class="ckSide"><div class="ckBar"><i style="left:32%;width:36%"></i><b></b></div><em id="ckPr"></em><small>${matchMedia('(pointer: coarse)').matches ? ckT('Tourne avec le doigt, ni trop vite ni trop lentement', 'Circle with your finger, not too fast, not too slow') : ckT('Tourne avec la souris, ou alterne ← et →', 'Circle with the mouse, or alternate ← and →')}</small></div></div>`; ckPadBind(); }
+  if (s.t === 'flip') { CK.cx = 0; X.sp = .3; X.a = .64; X.b = .82; X.pcs = new T.Group(); for (let i = 0; i < (s.ing === 'skewer' ? 3 : 6); i++) { const a = i / 6 * 6.28, m = s.ing === 'skewer' ? ckSkewer() : s.ing === 'plantain' ? ckPart(ckCyl(.04, .04, .018, 14), '#f0cf6a') : ckPart(new T.BoxGeometry(.06, .04, .055), '#c9574e'); if (s.ing === 'skewer') m.position.set((i - 1) * .1, 0, 0); else m.position.set(Math.cos(a) * .1, 0, Math.sin(a) * .1); m.rotation.y = s.ing === 'skewer' ? 0 : a; m.traverse(o => { if (o.isMesh) o.material = o.material.clone(); }); X.pcs.add(m); } X.pcs.position.set(V.position.x, V.position.y + Math.max(V.floor + (CK.R.v === 'pot' ? .055 : .025), V.lv * (V.rim - V.floor) + V.floor + .012), V.position.z); ckStage.add(X.pcs); CK.tool = new T.Group(); CK.tool.add(ckPart(ckCyl(.008, .008, .3, 8), ckSteel(), 0, .17, 0), ckPart(new T.BoxGeometry(.06, .005, .07), ckSteel(), 0, .015, 0)); ckStage.add(CK.tool); P.innerHTML = `<div class="ckBar heat"><i style="left:64%;width:18%"></i><b></b></div>` + btn(ckT('Retourner', 'Flip')) + `<small>${ckT('Attends que ce soit doré, avant que ça brûle', 'Wait until golden, before it burns')}</small>`; }
+  if (s.t === 'fire') { CK.cx = 0; X.v = .3; X.need = 6; X.a = .42; X.b = .66; if (V.lid) CK.lidOn = true; P.innerHTML = bar(X.a, X.b) + btn(ckT('Maintenir : plus de feu', 'Hold: more heat')) + `<small>${ckT('Garde la flamme dans le vert', 'Keep the flame in the green')} · <em id="ckPr"></em></small>`; }
+  if (s.t === 'pick') { CK.cx = CK.cx || 0; X.o = shuffle(s.o.map((o, i) => ({ o, ok: i === 0 }))); P.innerHTML = `<div class="ckOpts">${X.o.map((q, i) => `<button data-i="${i}"><span>${q.o[0]}</span>${ckT(q.o[1], q.o[2])}</button>`).join('')}</div>`; P.querySelectorAll('.ckOpts button').forEach(b => b.onclick = () => ckPickO(b, +b.dataset.i)); }
+  const g = $('ckGo'); if (g) { g.addEventListener('pointerdown', e => { e.preventDefault(); try { g.setPointerCapture(e.pointerId); } catch (_) { } ckPress(true); }); for (const n of ['pointerup', 'pointercancel']) g.addEventListener(n, () => ckPress(false)); g.addEventListener('contextmenu', e => e.preventDefault()); }
+}
+function ckPickO(b, i) { const X = CK.st; if (!X || CK.phase !== 'play') return; if (X.o[i].ok) { b.classList.add('ok'); const s = X.s; if (s.col) { ckLiq(CK.V, s.col, Math.max(CK.V.tlv || 0, .3)); } if (CK.V.bits && CK.R.v !== 'pan') ckBits(CK.V, s.col || '#4f8a3a', 6); ckSnd('plop'); ckDone(Math.max(0, 1 - X.k * .4)); } else if (!b.classList.contains('ko')) { b.classList.add('ko'); X.k++; Music.blip(-1); } }
+function ckPress(dn) {
+  if (CK.phase !== 'play' || !CK.st) { CK.hold = false; return; } const X = CK.st, s = X.s; if (dn && CK.hold) return; CK.hold = dn;
+  if (dn && (s.t === 'cut' || s.t === 'pound') && !(X.lock > 0)) { const d = Math.abs(X.v - .5), q = d < .045 ? 1 : d < .1 ? .85 : d < .2 ? .45 : .1; X.sc += q; X.k++; X.hit = .2; X.lock = .16; X.q = q; ckSnd(s.t === 'cut' ? 'chop' : 'thud'); ckGrade(q); if (s.t === 'cut') { const st = X.k >= X.n ? 2 : X.k >= Math.ceil(X.n / 2) ? 1 : 0; if (st !== X.stage) { X.stage = st; ckStage.remove(CK.item); CK.item = ckIng(s.ing, st); CK.item.position.set(.72, .065, .03); ckStage.add(CK.item); } } else X.leaf.forEach((l, i) => { l.position.y -= .012; l.scale.multiplyScalar(.93); }); if (X.k >= X.n) { ckDone(X.sc / X.n, .35); if (s.t === 'cut') { const it = CK.item; setTimeout(() => { if (CK.on && CK.item === it) { ckStage.remove(it); if (CK.R.v !== 'pan') ckHop({ x: .72, z: .03 }, CK.V, CKC[s.ing]); } }, 420); } else setTimeout(() => CK.on && ckHop({ x: .72, z: .03 }, CK.V, '#3f7a28', 9), 380); } }
+  if (dn && s.t === 'flip' && !(X.lock > 0)) { const v = X.v, q = v >= X.a && v <= X.b ? 1 : v > X.b ? Math.max(.1, 1 - (v - X.b) * 5) : Math.max(.05, 1 - (X.a - v) * 2.4); ckFlip(q); }
+  if (!dn && (s.t === 'pour' || s.t === 'tea') && X.v > .04) { const m = (X.a + X.b) / 2, d = Math.abs(X.v - m), h = (X.b - X.a) / 2, q = d <= h ? 1 : Math.max(.05, 1 - (d - h) * 3.2); X.end = true; X.str.visible = false; ckGrade(q, X.v < X.a ? ckT('Pas assez', 'Not enough') : ckT('Trop !', 'Too much!')); ckDone(q); }
+}
+function ckFlip(q) { const X = CK.st; X.sc += q; X.k++; X.fl = .35; X.lock = .4; X.done = (X.done || 0) + 1; X.dk = Math.max(X.dk || 0, X.v); X.v = 0; X.sp += .05; ckSnd('sizz'); ckGrade(q, X.dk > .9 && q < .6 ? ckT('Ça brûle !', 'Burnt!') : ckT('Trop tôt', 'Too soon')); if (X.k >= X.n) ckDone(X.sc / X.n, .5); }
+function ckGrade(q, bad) { const f = $('ckFb'); f.textContent = q >= .84 ? tr('Parfait !') : q >= .44 ? tr('Bien') : bad || tr('Raté'); f.className = q >= .84 ? 'g' : q >= .44 ? 'm' : 'b'; f.style.animation = 'none'; void f.offsetWidth; f.style.animation = ''; if (q >= .84) Music.blip(1); }
+function ckDone(q, wait = 0) { const X = CK.st, s = X.s; CK.sc[CK.i] = clamp(q, 0, 1); CK.phase = 'fb'; CK.pt = .75 + wait; if (s.t === 'pick') ckGrade(q, ckT('Pas du premier coup', 'Not first time')); if (s.t === 'pour') { if (s.col) ckLiq(CK.V, s.col, s.lv); } if (s.t === 'flip' && CK.V.bits && CK.R.v !== 'pan') setTimeout(() => CK.on && ckBits(CK.V, CKC[s.ing] || '#8f4a30', 8), 500); ckDots(); const g = $('ckGo'); if (g) g.disabled = true; CK.hold = false; }
+function ckPadBind() {
+  const p = $('ckPad'); let la = null; p.style.touchAction = 'none'; const mv = e => { if (la === null || !CK.st || CK.st.s.t !== 'stir') return; const r = p.getBoundingClientRect(), a = Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2), d = Math.atan2(Math.sin(a - la), Math.cos(a - la)); la = a; ckTurn(Math.abs(d), a); };
+  p.addEventListener('pointerdown', e => { e.preventDefault(); try { p.setPointerCapture(e.pointerId); } catch (_) { } const r = p.getBoundingClientRect(); la = Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); }); p.addEventListener('pointermove', mv); for (const n of ['pointerup', 'pointercancel']) p.addEventListener(n, () => la = null);
+}
+function ckTurn(d, a) { const X = CK.st; if (!X || CK.phase !== 'play') return; X.acc = (X.acc || 0) + d; if (a !== undefined) X.ta = a; }
+function ckServe() {
+  CK.phase = 'serve'; CK.pt = 1.5; CK.cx = -.72; $('ckStep').textContent = ckT('Le chef goûte…', 'The chef tastes it…'); $('ckPanel').innerHTML = ''; const d = CK.item = ckDish(CK.R); d.position.set(-.72, .001, .02); d.scale.setScalar(.01); CK.dish = d; ckStage.add(d); CK.V.visible = true; ckSnd('plop');
+  const m = CK.sc.reduce((a, b) => a + b, 0) / CK.sc.length; CK.stars = Math.max(.5, Math.round(m * 10) / 2); if (m > .955) CK.stars = 5; else if (CK.stars === 5) CK.stars = 4.5;
+}
+function ckOver() {
+  CK.phase = 'done'; const n = CK.stars, old = ckBest(CK.R.id); if (n > old) lsSet('qd-ck-' + CK.R.id, n); Music.blip(n >= 3 ? 1 : -1); if (n >= 4) hpSnd('crowd');
+  const w = n >= 5 ? ckT('Parfait. Je t’embauche !', 'Perfect. You’re hired!') : n >= 4 ? ckT('Un délice ! On en redemande.', 'Delicious! We want more.') : n >= 3 ? ckT('C’est bon ! Encore un petit effort.', 'Tasty! Just a little more practice.') : n >= 2 ? ckT('Ça se mange… avec beaucoup d’eau.', 'Edible… with plenty of water.') : ckT('Hum… on va commander.', 'Hmm… let’s order in.'); $('ckStep').innerHTML = ckStars(n) + '<br>'; $('ckStep').append(w); chef.act = n >= 4 ? 'dance' : 'wave';
+  const all = COOK.filter(r => ckBest(r.id) >= 4).length; if (all === COOK.length && !lsGet('qd-ckbadge')) { lsSet('qd-ckbadge', 1); toast(ckT('Badge : chef du quartier, 10 recettes réussies !', 'Badge: neighbourhood chef, all 10 recipes mastered!'), 'star'); }
+  setTimeout(() => { if (!CK.on || CK.phase !== 'done') return; const R = CK.R; showResult(ckT(R.f, R.e), '', '', () => ckStart(R.id), () => { ckQuit(); setTimeout(() => openLot('cuisine'), 60); }); $('resB').innerHTML = ckStars(n); $('resS').textContent = `${w} ${ckT('Recettes à 4 étoiles et plus', 'Recipes with 4 stars or more')} : ${all}/${COOK.length}`; }, 1900);
+}
+const ckSteam = (() => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(42), 3)); const p = new T.Points(g, new T.PointsMaterial({ map: glowTex, size: .16, color: '#ffffff', transparent: true, opacity: .32, depthWrite: false })); p.frustumCulled = false; p.visible = false; p.userData.s = Array.from({ length: 14 }, (_, i) => ({ u: i / 14, x: Math.random() - .5, z: Math.random() - .5 })); ckG.add(p); return p; })();
+/* --- boucle --- */
+function ckStep(dt0) {
+  if (!CK.on) return; const dt = Math.min(dt0, .05), V = CK.V, W = (x, y, z) => new T.Vector3(CKX + x, CKY + y, CKZ + z); CK.t += dt; CK.pt -= dt; let hR = W(CK.x + .2, .2, .24), hL = W(CK.x - .2, .2, .24);
+  if (CK.phase === 'intro' && CK.pt <= 0) ckNext(); else if (CK.phase === 'fb' && CK.pt <= 0) ckNext(); else if (CK.phase === 'serve') { const k = clamp((1.5 - CK.pt) / .4, 0, 1); CK.dish.scale.setScalar(Math.max(.01, 1 + Math.sin(k * Math.PI) * .15) * k + .001); if (CK.pt <= 0) ckOver(); hR = null; }
+  const X = CK.st, P = $('ckPanel'), cur = P.querySelector('.ckBar b'), TL = CK.tool;
+  if (X && X.s && CK.phase !== 'serve' && CK.phase !== 'done') {
+    const s = X.s, play = CK.phase === 'play' && X === CK.st; X.t += dt; X.lock = Math.max(0, (X.lock || 0) - dt); X.hit = Math.max(0, (X.hit || 0) - dt);
+    if (s.t === 'cut' || s.t === 'pound') { if (play) X.v = .5 + .5 * Math.sin(X.t * (s.t === 'cut' ? 3.1 : 3.8) + CK.i); const dn = X.hit > 0 ? Math.sin(X.hit / .2 * Math.PI) : 0;
+      if (s.t === 'cut') { const kx = .72 - .13 + .26 * (X.k / X.n), ky = .3 - .2 * dn; TL.position.set(kx, ky, .16); TL.rotation.set(-1.45 + (1 - dn) * .35, 0, 0); hR = W(kx, ky + .02, .2); hL = W(kx - .17, .15, .12); } else { const ky = .3 - .17 * dn; TL.position.set(.72, ky - .06, .03); TL.rotation.set(.12, 0, 0); hR = W(.74, ky + .2, .08); hL = W(.7, ky + .12, .09); } }
+    else if (s.t === 'pour' || s.t === 'tea') { const tea = s.t === 'tea'; if (play && CK.hold) { X.v = Math.min(1.02, X.v + dt * (tea ? .3 : .38)); if (Math.random() < dt * 9) ckSnd('pour'); if (X.v >= 1.01) ckPress(false); }
+      const on = play && CK.hold, tx = tea ? -.72 : 0, top = tea ? .13 : V.position.y + (V.rim || .28); X.ti = lerp(X.ti || 0, on ? 1 : 0, Math.min(1, dt * 9)); const hh = tea ? .24 + .26 * Math.min(1, X.v * 1.6) * X.ti : .2; const k = s.w && CKP[s.w][1]; const off = tea ? .2 : k === 'jug' ? .16 : k === 'bottle' ? .2 : .12;
+      TL.position.set(tx + off + .04, top + hh - (tea ? .1 : 0), .04); if (tea) TL.rotation.set(0, Math.PI, -X.ti * .62); else TL.rotation.set(0, 0, X.ti * (k === 'jar' ? 2.2 : 1.55)); hR = W(tx + off + (tea ? .2 : .06), top + hh + .02, .1); if (tea) hL = W(-.72 - .12, .1, .16);
+      X.str.visible = on && X.ti > .5; if (X.str.visible) { const y1 = tea ? TL.position.y + .1 : TL.position.y + .02, y0 = tea ? .03 + X.v * .08 : V.position.y + (V.floor || .1); X.str.position.set(tx + (Math.random() - .5) * .004, (y1 + y0) / 2, .035); X.str.scale.set(s.w === 'oil' ? .7 : s.w && k !== 'jug' ? 2.2 : 1.1, y1 - y0, s.w && k === 'bowl' ? 2.2 : 1); }
+      if (tea) { X.fill.scale.y = Math.max(.02, X.v); X.fill.position.y = .008 + X.v * .05; X.foam.visible = X.v > .1; X.foam.position.y = .012 + X.v * .1; } else if (play && V.liq && s.col) { if (X.v > .05) { const b = X.b0 === undefined ? (X.b0 = V.tlv || 0) : X.b0; ckLiq(V, s.col, 0); V.tlv = b + (s.lv - b) * Math.min(1, X.v / ((X.a + X.b) / 2)); } } }
+    else if (s.t === 'stir') { const r = (X.acc || 0) / (dt || .016) / 6.283; X.acc = 0; X.w = lerp(X.w, r, Math.min(1, dt * 4)); X.v = clamp(X.w / 2.6, 0, 1); X.ang += Math.min(X.w, 3) * 6.283 * dt; if (play) { X.tt = (X.tt || 0) + dt; const ok = X.v > .32 && X.v < .68; if (ok) X.g = (X.g || 0) + dt; if (X.w > .15) X.k += dt; const pr = $('ckPr'); if (pr) pr.textContent = Math.min(100, Math.round((X.g || 0) / X.need * 100)) + ' %'; if (Math.random() < dt * X.w * 5) ckSnd('bub'); if (s.col) ckLiq(V, s.col, V.tlv); if ((X.g || 0) >= X.need || X.tt > 16) { const q = clamp((X.g || 0) / X.need, 0, 1) * clamp(1.25 - X.tt / 40 - (X.k - (X.g || 0)) / 14, .3, 1); ckGrade(q); ckDone(q); } } const rr = (V.inner || .1) * .55, a = X.ang; TL.position.set(Math.cos(a) * rr, V.position.y + (V.floor || .1) + .02, .02 + Math.sin(a) * rr); TL.rotation.set(.32 - Math.sin(a) * .2, 0, Math.cos(a) * .2); hR = W(Math.cos(a) * rr * .8 + .02, V.position.y + .36, .14 + Math.sin(a) * rr * .5); hL = W(-.24, V.position.y + .14, .14); const kn = $('ckKnob'); if (kn) kn.style.transform = `rotate(${a}rad) translateX(42px)`; if (V.bits) V.bits.rotation.y -= X.w * dt * 3; }
+    else if (s.t === 'flip') { if (play && !(X.lock > 0)) { X.v += dt * X.sp; if (X.v >= 1.06) ckFlip(.05); } if (Math.random() < dt * 2.2) ckSnd('sizz'); X.fl = Math.max(0, (X.fl || 0) - dt); const u = 1 - X.fl / .35, c0 = C(s.ing === 'plantain' ? '#f0cf6a' : '#c9574e'), c1 = C(s.ing === 'plantain' ? '#d98a22' : '#8a4a26'), c2 = C('#1d1511'); X.pcs.children.forEach((m, i) => { const e = X.v, base = Math.min(1, (X.k / X.n) * .8 + e * .5), cc = c0.clone().lerp(c1, clamp(Math.max(base, e / .75), 0, 1)); if (e > .86) cc.lerp(c2, clamp((e - .86) * 4, 0, .9)); m.traverse(o => { if (o.isMesh && (s.ing !== 'skewer' || o.userData.meat)) o.material.color.copy(cc); }); m.position.y = X.fl > 0 ? Math.sin(u * Math.PI) * .13 : 0; m.rotation.x = X.fl > 0 ? u * Math.PI : 0; }); TL.position.set(.12, V.position.y + .07 + Math.sin(CK.t * 2) * .01 + (X.fl > 0 ? Math.sin(u * 3.14) * .1 : 0), .1); TL.rotation.set(.5, 0, -.5); hR = W(.27, V.position.y + .32, .2); hL = W(-.2, V.position.y + .12, .2); }
+    else if (s.t === 'fire') { if (play) { X.vv = lerp(X.vv || 0, CK.hold ? .42 : -.34, Math.min(1, dt * 3.2)); X.v = clamp(X.v + (X.vv + Math.sin(X.t * 1.9) * .09) * dt, 0, 1); X.tt = (X.tt || 0) + dt; if (X.v > X.a && X.v < X.b) X.g = (X.g || 0) + dt; const pr = $('ckPr'); if (pr) pr.textContent = Math.max(0, Math.ceil(X.need + 1 - X.tt)) + ' s'; if (Math.random() < dt * 7 * X.v) ckSnd('bub'); if (s.col && V.liq && V.liq.visible) ckLiq(V, s.col, V.tlv); if (X.tt >= X.need + 1) { const q = clamp((X.g || 0) / (X.need * .86), 0, 1); ckGrade(q, X.v > X.b ? ckT('Trop fort', 'Too hot') : ckT('Pas assez chaud', 'Not hot enough')); ckDone(q); } } hR = W(.3, .1, .3); hL = W(-.22, .2, .24); if (V.liq) V.liq.position.x = Math.sin(CK.t * 30) * .001 * X.v; CK.fl = X.v; }
+    else if (s.t === 'pick') { hR = W(CK.x + .16, .16, .24); hL = W(CK.x - .1, .32, .2); }
+    if (cur) cur.style.left = clamp(X.v, 0, 1) * 100 + '%';
+  }
+  if (CK.phase === 'done') hR = hL = null; CK.hR = hR; CK.hL = hR ? hL : null;
+  // liquide, morceaux, couvercle, flamme, vapeur
+  if (V.liq) { V.lv = lerp(V.lv, V.tlv, Math.min(1, dt * 4)); const y = V.floor + V.lv * (V.rim - V.floor) * .86; V.liq.position.y = y; V.liq.material.color.lerp(V.tc, Math.min(1, dt * 2)); V.bits.children.forEach(b => { b.position.y = y + b.userData.dy + Math.sin(CK.t * 3 + b.userData.a * 4) * .003; }); }
+  if (V.lid) { const on = CK.lidOn, k = Math.min(1, dt * 7), tj = CK.R.v === 'taj'; V.lid.position.x = lerp(V.lid.position.x, on ? 0 : tj ? -.34 : -.34, k); V.lid.position.y = lerp(V.lid.position.y, on ? V.position.y + V.rim + (tj ? -.012 : .005) + Math.abs(Math.sin(CK.t * 13)) * .006 : 0, k); V.lid.position.z = lerp(V.lid.position.z, on ? V.position.z : -.16, k); }
+  for (let i = ckDyn.length - 1; i >= 0; i--) { const f = ckDyn[i]; f.t += dt / .45; const u = clamp(f.t, 0, 1); f.m.position.lerpVectors(f.a, f.b, u); f.m.position.y += Math.sin(u * Math.PI) * .28; f.m.rotation.x += dt * 9; if (f.t >= 1) { ckStage.remove(f.m); ckDyn.splice(i, 1); if (Math.random() < .5) ckSnd('plop'); } }
+  const hot = X && X.s ? (X.s.t === 'fire' ? X.v : X.s.t === 'flip' ? .5 + X.v * .6 : V.liq && V.tlv > .4 ? .2 : 0) : 0; ckSteam.visible = hot > .05 || CK.phase === 'serve' || CK.phase === 'done'; if (ckSteam.visible) { const a = ckSteam.geometry.attributes.position, sx = CK.phase === 'serve' || CK.phase === 'done' ? -.72 : 0, sy = sx ? .12 : V.position.y + (V.rim || .28); ckSteam.userData.s.forEach((q, i) => { q.u = (q.u + dt * .5) % 1; a.setXYZ(i, sx + q.x * .2 + Math.sin(CK.t * 2 + i) * .03, sy + q.u * .55, .02 + q.z * .15); }); a.needsUpdate = true; ckSteam.material.opacity = .1 + .3 * Math.max(hot, .4); }
+  if (ckFlame) { const h = CK.phase === 'play' || CK.phase === 'fb' ? (X && X.s && X.s.t === 'fire' ? .3 + X.v * 1.3 : .55) : 0; ckFlame.visible = h > 0; ckFlame.children.forEach((f, i) => { f.scale.set(1, h * (.8 + Math.sin(CK.t * 21 + i * 2) * .25), 1); }); }
+  // cuisinier et caméra
+  const px = CK.x; CK.x = lerp(CK.x, CK.cx, Math.min(1, dt * 4.5)); CK.vx = (CK.x - px) / (dt || .016); me.x = (CKX + CK.x + .02) / S + CTR; me.y = (CKZ + .62) / S + CTR; me.path = []; me.manual = true; me.moving = false; me.hidden = 0; me.yOff = 0; me.face = Math.PI; if (CK.phase !== 'done') me.act = 'idle'; chef.face = CK.phase === 'done' || CK.phase === 'serve' ? Math.PI * .62 : Math.PI * .72;
+  const wide = innerWidth / innerHeight > 1, k = Math.min(1, dt0 * 3); cine = null; cam.follow = false; const cxx = CKX + CK.x * .85 - (wide ? .0 : 0) - (CK.phase === 'serve' || CK.phase === 'done' ? .2 : 0); camT.x = lerp(camT.x, cxx, k); camT.z = lerp(camT.z, CKZ + .12, k); camT.y = lerp(camT.y, wide ? -.3 : -.5, k); cam.yaw = lerp(cam.yaw, nearAngle(cam.yaw, Math.PI), k); cam.pitch = lerp(cam.pitch, .6, k); cam.dist = lerp(cam.dist, CK.phase === 'done' ? 3.3 : wide ? 2.95 : 2.75, k);
+}
+function ckKey(e, down) {
+  const k = e.key.toLowerCase(); if (!$('result').classList.contains('hide')) return; if (down && k === 'escape') return ckQuit(); if (k === ' ' || k === 'enter') { e.preventDefault(); if (!e.repeat) ckPress(down); }
+  if (down && !e.repeat && (k === 'arrowleft' || k === 'arrowright') && CK.st && CK.st.s && CK.st.s.t === 'stir') { e.preventDefault(); if (CK.lk !== k) { CK.lk = k; CK.st.kq = 1; ckTurn(Math.PI * .55); } }
+  if (down && CK.st && CK.st.s && CK.st.s.t === 'pick') { const n = parseInt(k, 10); const b = $('ckPanel').querySelectorAll('.ckOpts button')[n - 1]; if (b) b.click(); }
+}
+let ckFlame = null; $('ckQuit').onclick = () => ckQuit(); addEventListener('blur', () => { if (CK.on && CK.hold) ckPress(false); });
+if (T.GLTFLoader && !FILM.on) setTimeout(() => new T.GLTFLoader().load('models/cuisine.glb', gl => {
+  gl.scene.children.slice().forEach(c => { ckKit[c.name] = c; c.rotation.set(0, 0, 0); });
+  ckDecor = new T.Group(); ckG.add(ckDecor); const st = ckK('stove_single_countertop', .36); st.children[0].position.y = -.93 * .36; ckDecor.add(st);
+  const pz = [['jar_A_medium', 1.28, -.22], ['jar_B_medium', 1.12, -.24], ['jar_C_medium', 1.32, -.02], ['bowl', -1.25, -.12]]; for (const [n, x, z] of pz) { const o = ckK(n, .32); o.position.set(x, 0, z); ckDecor.add(o); }
+  for (const [n, x] of [['crate_tomatoes', -1.15], ['crate_onions', -.4], ['crate_carrots', .4], ['crate_potatoes', 1.15]]) { const o = ckK(n, .34); o.position.set(x, -CKY, -.82); ckDecor.add(o); }
+  ckFlame = new T.Group(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, f = new T.Mesh(new T.ConeGeometry(.014, .06, 6), new T.MeshBasicMaterial({ color: i % 2 ? '#ff9a2e' : '#4aa8ff' })); f.position.set(Math.cos(a) * .085, .095, Math.sin(a) * .085 + .02); ckFlame.add(f); } ckFlame.visible = false; ckG.add(ckFlame);
+}, undefined, e => console.warn('cuisine indisponible', e)), 1500);
+
 /* ---------------- arcade : test de réflexes ---------------- */
 let RX = { on: false };
 function rxStart() {
@@ -3627,13 +3808,13 @@ function frame(nowT) {
   for (const s of peers.values()) stepPeer(s, dt, t);
   if (started) me.update(dt, t);
   mo.update(dt, t); chef.update(dt, t); vendors.forEach(v => v.update(dt, t));
-  zoneScreens.forEach((m, i) => m.emissive.setHSL((t * .08 + i * .23) % 1, .8, .5)); zoneLanterns.forEach(m => m.emissiveIntensity = .35 + LIT * 2.2); updateEvent(); tourStep(dt); updateAct(dt); bbStep(dt, t); hpStep(dt); dnStep(); gyStep(dt, t); updateSeason(dt, t); autoQual(dt);
+  zoneScreens.forEach((m, i) => m.emissive.setHSL((t * .08 + i * .23) % 1, .8, .5)); zoneLanterns.forEach(m => m.emissiveIntensity = .35 + LIT * 2.2); updateEvent(); tourStep(dt); updateAct(dt); bbStep(dt, t); hpStep(dt); ckStep(dt); dnStep(); gyStep(dt, t); updateSeason(dt, t); autoQual(dt);
   if (started && NIGHT > .6) quest('night');
   if (started && me.moving && pigeons.some(p => p.fly <= 0 && Math.hypot(p.x - me.x, p.y - me.y) < 1.3)) quest('pigeons');
   dj.update(dt, t); kids.forEach(k => updateKid(k, dt, t)); critters.forEach(c => updateCritter(c, dt, t)); updateCars(dt);
   { const movers = [me, ...sims, ...residents.values(), ...peers.values()].filter(s => s.moving && s.av.g.visible); const near = (x, y) => movers.some(s => Math.hypot(s.x - x, s.y - y) < 1.3); pigeons.forEach(p => updatePigeon(p, dt, t, near)); }
   if ((chatClock -= dt) <= 0) { chatClock = .5; socialize(); }
-  meMarker.visible = started && me.av.g.visible && !BB.on && !HP.on && !DN.on && !GY.on; meMarker.position.set(wx(me.x), 2.15 + Math.sin(t * 2.4) * .08, wz(me.y)); meMarker.rotation.y = t * 2;
+  meMarker.visible = started && me.av.g.visible && !BB.on && !HP.on && !CK.on && !DN.on && !GY.on; meMarker.position.set(wx(me.x), 2.15 + Math.sin(t * 2.4) * .08, wz(me.y)); meMarker.rotation.y = t * 2;
   destRing.visible = !!(marker && me.path.length); if (destRing.visible) { destRing.position.set(wx(marker.x), .08, wz(marker.y)); const s0 = 1 + Math.sin(t * 6) * .12; destRing.scale.set(s0, 1, s0); }
   // fontaine
   { const a = jetPts.geometry.attributes.position.array, [X, Z] = jetPts.userData.c;
